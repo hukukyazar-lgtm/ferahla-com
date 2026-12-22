@@ -1,0 +1,123 @@
+-- =========================================================
+-- Ferahla.com — Supabase şeması
+-- Tablolar: hosts, retreats, bookings, host_applications
+-- Güvenlik: RLS açık. Ziyaretçi (anon) yalnızca yayındaki
+-- inzivaları okuyabilir; rezervasyon ve başvuruları yalnızca
+-- ekleyebilir (okuyamaz / güncelleyemez / silemez).
+-- =========================================================
+
+create extension if not exists "pgcrypto";
+
+-- ---------- HOSTS (eğitmen / tesis) ----------
+create table if not exists public.hosts (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null,
+  title       text,                      -- ör. "E-RYT 500 Yoga Eğitmeni"
+  bio         text,
+  avatar_url  text,
+  years_experience int,
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- RETREATS (inzivalar) ----------
+create table if not exists public.retreats (
+  id            uuid primary key default gen_random_uuid(),
+  slug          text unique not null,
+  title         text not null,
+  region        text not null check (region in
+                  ('Kazdağları','Bodrum / Muğla','Antalya / Kaş','Şile / Sapanca','Kapadokya','Urla')),
+  location      text,
+  theme         text not null check (theme in
+                  ('Yoga & Meditasyon','Nefes & Detoks','Sessizlik İnzivası','Doğa & Yürüyüş','Longevity')),
+  summary       text,
+  description   text,
+  start_date    date not null,
+  duration_days int  not null check (duration_days between 1 and 30),
+  price_shared  numeric(10,2) not null check (price_shared >= 0),  -- kişi başı, paylaşımlı oda
+  price_single  numeric(10,2) not null check (price_single >= 0),  -- kişi başı, tek kişilik oda
+  capacity      int not null default 12,
+  spots_left    int not null default 12,
+  rating        numeric(2,1) default 4.8,
+  review_count  int default 0,
+  cover_url     text,
+  diets         text[] not null default '{}',   -- Vegan, Vejetaryen, Glutensiz
+  room_types    text[] not null default '{}',   -- Tek Kişilik Oda, Paylaşımlı Oda
+  includes      text[] not null default '{}',
+  program       jsonb  not null default '[]',   -- [{day:1,title:"",items:[""]}]
+  is_featured   boolean not null default false,
+  is_published  boolean not null default false,
+  host_id       uuid references public.hosts(id) on delete set null,
+  created_at    timestamptz not null default now()
+);
+create index if not exists retreats_published_idx on public.retreats (is_published, start_date);
+create index if not exists retreats_host_idx on public.retreats (host_id);
+
+-- ---------- BOOKINGS (ön rezervasyon) ----------
+create table if not exists public.bookings (
+  id            uuid primary key default gen_random_uuid(),
+  retreat_id    uuid references public.retreats(id) on delete set null,
+  retreat_slug  text,             -- fallback veriden gelen rezervasyonlar için
+  retreat_title text,
+  full_name     text not null check (char_length(full_name) between 3 and 120),
+  email         text not null check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  phone         text not null check (char_length(phone) between 7 and 25),
+  room_type     text not null check (room_type in ('shared','single')),
+  guests        int  not null check (guests between 1 and 6),
+  total_price   numeric(10,2) not null check (total_price >= 0),
+  diet_note     text check (char_length(diet_note) <= 1000),
+  kvkk_consent  boolean not null check (kvkk_consent = true),
+  status        text not null default 'pending' check (status in ('pending','confirmed','cancelled')),
+  created_at    timestamptz not null default now()
+);
+create index if not exists bookings_retreat_idx on public.bookings (retreat_id);
+
+-- ---------- HOST APPLICATIONS (eğitmen / tesis başvurusu) ----------
+create table if not exists public.host_applications (
+  id              uuid primary key default gen_random_uuid(),
+  applicant_type  text not null check (applicant_type in ('Eğitmen','Tesis')),
+  full_name       text not null check (char_length(full_name) between 3 and 120),
+  email           text not null check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  phone           text check (char_length(phone) <= 25),
+  city            text check (char_length(city) <= 80),
+  website         text check (char_length(website) <= 200),
+  message         text check (char_length(message) <= 2000),
+  kvkk_consent    boolean not null check (kvkk_consent = true),
+  status          text not null default 'new' check (status in ('new','reviewing','approved','rejected')),
+  created_at      timestamptz not null default now()
+);
+
+-- =========================================================
+-- ROW LEVEL SECURITY
+-- =========================================================
+alter table public.hosts             enable row level security;
+alter table public.retreats          enable row level security;
+alter table public.bookings          enable row level security;
+alter table public.host_applications enable row level security;
+
+-- Hosts: herkes okuyabilir (yalnızca yayında inzivası olanlar)
+drop policy if exists "hosts_public_read" on public.hosts;
+create policy "hosts_public_read" on public.hosts
+  for select to anon, authenticated
+  using (exists (select 1 from public.retreats r where r.host_id = hosts.id and r.is_published));
+
+-- Retreats: yalnızca yayındakiler okunabilir
+drop policy if exists "retreats_public_read" on public.retreats;
+create policy "retreats_public_read" on public.retreats
+  for select to anon, authenticated
+  using (is_published = true);
+
+-- Bookings: yalnızca ekleme (beklemede statüsüyle)
+drop policy if exists "bookings_public_insert" on public.bookings;
+create policy "bookings_public_insert" on public.bookings
+  for insert to anon, authenticated
+  with check (status = 'pending' and kvkk_consent = true);
+
+-- Host applications: yalnızca ekleme
+drop policy if exists "host_applications_public_insert" on public.host_applications;
+create policy "host_applications_public_insert" on public.host_applications
+  for insert to anon, authenticated
+  with check (status = 'new' and kvkk_consent = true);
+
+-- Tablo yetkileri (RLS ile birlikte çalışır)
+grant select on public.hosts, public.retreats to anon, authenticated;
+grant insert on public.bookings, public.host_applications to anon, authenticated;
