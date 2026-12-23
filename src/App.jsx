@@ -105,7 +105,17 @@ export default function App() {
     page = <HostProfile slug={slug} retreats={retreats} loading={loading} />
   } else if (loc.path.startsWith('/inziva/')) {
     const slug = decodeURIComponent(loc.path.split('/')[2] || '')
-    page = <RetreatDetail retreat={retreats.find((r) => r.slug === slug)} loading={loading} source={source} />
+    const previewToken = new URLSearchParams(loc.search).get('onizleme')
+    page = (
+      <RetreatDetail
+        slug={slug}
+        retreat={retreats.find((r) => r.slug === slug)}
+        previewToken={previewToken}
+        loading={loading}
+        source={source}
+        onPublished={reloadRetreats}
+      />
+    )
   } else page = <NotFound />
 
   return (

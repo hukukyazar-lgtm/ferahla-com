@@ -90,6 +90,31 @@ export async function fetchRetreats() {
   }
 }
 
+/** Taslak önizleme linkiyle (?onizleme=<token>) yayınlanmamış bir inzivayı çeker. */
+export async function fetchRetreatPreview(slug, token) {
+  if (!isSupabaseConfigured || !token) return null
+  const { data, error } = await supabase.rpc('get_retreat_preview', {
+    p_slug: slug,
+    p_token: token,
+  })
+  if (error || !data) return null
+  return normalize(data)
+}
+
+/** Eğitmenin taslak önizleme sayfasından "Onayla & Yayınla" veya "Düzenleme İste" göndermesini sağlar. */
+export async function submitPreviewFeedback({ slug, token, action, note, contact }) {
+  if (!isSupabaseConfigured) return { ok: false, error: 'Supabase bağlı değil.' }
+  const { data, error } = await supabase.rpc('submit_preview_feedback', {
+    p_slug: slug,
+    p_token: token,
+    p_action: action,
+    p_note: note || null,
+    p_contact: contact || null,
+  })
+  if (error) return { ok: false, error: error.message }
+  return data || { ok: false, error: 'Bilinmeyen hata.' }
+}
+
 /** Bir inzivanın yayındaki yorumlarını çeker. */
 export async function fetchReviewsByRetreat(retreatSlug) {
   if (!isSupabaseConfigured) {

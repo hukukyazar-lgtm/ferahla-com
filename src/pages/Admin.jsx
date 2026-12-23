@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   LogOut, Plus, Pencil, Trash2, Eye, EyeOff, Upload, LoaderCircle, Check, X,
-  MessageCircle, Phone, Mail, RefreshCw, Copy, Lock, Star,
+  MessageCircle, Phone, Mail, RefreshCw, Copy, Lock, Star, Link2,
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import {
@@ -11,7 +11,7 @@ import {
 } from '../lib/api'
 import { REGIONS, THEMES } from '../data/fallbackRetreats'
 import { formatTL } from '../lib/format'
-import { assetUrl } from '../lib/basePath'
+import { assetUrl, withBase } from '../lib/basePath'
 
 const slugify = (text) =>
   text
@@ -568,6 +568,20 @@ export default function Admin({ onDataChanged }) {
                         <span className="w-6 text-center font-semibold tabular-nums">{r.spots_left}</span>
                         <button type="button" onClick={() => adjustSpots(r, 1)} className="px-1.5 font-bold hover:text-brand cursor-pointer">+</button>
                       </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const url = `${window.location.origin}${withBase(`/inziva/${r.slug}`)}?onizleme=${r.preview_token}`
+                          await navigator.clipboard?.writeText(url)
+                          setCopied(r.id)
+                          setTimeout(() => setCopied(false), 2000)
+                        }}
+                        className="btn btn-outline px-3 py-1.5 text-xs"
+                        title="Eğitmene gönderilecek özel taslak önizleme linkini kopyala"
+                      >
+                        {copied === r.id ? <Check className="size-3.5 text-brand" /> : <Link2 className="size-3.5" />}
+                        {copied === r.id ? 'Link Kopyalandı' : 'Önizleme Linki'}
+                      </button>
                       <button type="button" onClick={() => togglePublish(r)} className="btn btn-outline px-3 py-1.5 text-xs">
                         {r.is_published ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                         {r.is_published ? 'Gizle' : 'Yayınla'}

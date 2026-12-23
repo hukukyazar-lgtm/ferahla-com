@@ -230,3 +230,92 @@ create policy "reviews_admin_all" on public.reviews
 
 grant select, insert on public.reviews to anon, authenticated;
 grant update, delete on public.reviews to authenticated;
+
+
+-- =========================================================
+-- CONCIERGE ONBOARDING: Taslak Önizleme & Tek Tıkla Onay
+-- =========================================================
+alter table public.retreats
+  add column if not exists preview_token text not null default encode(gen_random_bytes(6), 'hex');
+
+create or replace function public.get_retreat_preview(p_slug text, p_token text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  res jsonb;
+begin
+  select to_jsonb(r.*) || jsonb_build_object(
+    'hosts', (select to_jsonb(h.*) from public.hosts h where h.id = r.host_id)
+  )
+  into res
+  from public.retreats r
+  where r.slug = p_slug
+    and (r.is_published = true or (p_token is not null and r.preview_token = p_token))
+  limit 1;
+  return res;
+end;
+$$;
+
+grant execute on function public.get_retreat_preview(text, text) to anon, authenticated;
+
+create or replace function public.submit_preview_feedback(
+  p_slug text,
+  p_token text,
+  p_action text,
+  p_note text default null,
+  p_contact text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_retreat public.retreats%rowtype;
+  v_host_name text;
+begin
+  select * into v_retreat
+  from public.retreats
+  where slug = p_slug and preview_token = p_token
+  limit 1;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Geçersiz önizleme bağlantısı.');
+  end if;
+
+  select name into v_host_name from public.hosts where id = v_retreat.host_id;
+
+  if p_action = 'approve' then
+    update public.retreats set is_published = true where id = v_retreat.id;
+    insert into public.host_applications (applicant_type, full_name, email, message, kvkk_consent, status)
+    values (
+      'Eğitmen',
+      coalesce(v_host_name, v_retreat.title),
+      coalesce(nullif(trim(p_contact), ''), 'onay@ferahla.com'),
+      '[Taslak Onaylandı ve Yayınlandı] ' || v_retreat.title || coalesce(' — Not: ' || nullif(trim(p_note), ''), ''),
+      true,
+      'approved'
+    );
+    return jsonb_build_object('ok', true, 'published', true);
+  elsif p_action = 'request_changes' then
+    insert into public.host_applications (applicant_type, full_name, email, message, kvkk_consent, status)
+    values (
+      'Eğitmen',
+      coalesce(v_host_name, v_retreat.title),
+      coalesce(nullif(trim(p_contact), ''), 'duzenleme@ferahla.com'),
+      '[Taslak Düzenleme Talebi: ' || v_retreat.slug || '] ' || coalesce(nullif(trim(p_note), ''), 'Detaylı bilgi bekliyor.'),
+      true,
+      'new'
+    );
+    return jsonb_build_object('ok', true, 'published', false);
+  end if;
+
+  return jsonb_build_object('ok', false, 'error', 'Geçersiz işlem.');
+end;
+$$;
+
+grant execute on function public.submit_preview_feedback(text, text, text, text, text) to anon, authenticated;

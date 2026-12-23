@@ -5,11 +5,12 @@ import {
   Heart, MessageCircle, Compass, Sparkles, Images,
 } from 'lucide-react'
 import { Link } from '../lib/router'
-import { createBooking, fetchReviewsByRetreat } from '../lib/api'
+import { createBooking, fetchRetreatPreview, fetchReviewsByRetreat } from '../lib/api'
 import { formatDateRange, formatTL, initials, nightsLabel } from '../lib/format'
 import { useFavorites } from '../lib/favoritesContext'
 import { useDialogLightDismiss } from '../lib/dialogFallback'
 import ReviewsSection from '../components/ReviewsSection'
+import DraftPreviewBanner from '../components/DraftPreviewBanner'
 import { buildRetreatJsonLd, setPageSeo } from '../lib/seo'
 
 const WHATSAPP_PHONE = (import.meta.env.VITE_WHATSAPP_PHONE || '908500000000').replace(/\D/g, '')
@@ -368,9 +369,29 @@ function BookingBox({ retreat: r, source }) {
   )
 }
 
-export default function RetreatDetail({ retreat: r, loading, source }) {
+export default function RetreatDetail({ slug, retreat: publishedRetreat, previewToken, loading, source, onPublished }) {
   const { isFavorite, toggleFavorite } = useFavorites()
+  const [draftRetreat, setDraftRetreat] = useState(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
   const [reviews, setReviews] = useState([])
+
+  useEffect(() => {
+    if (publishedRetreat || !previewToken || !slug) return
+    let alive = true
+    const t = setTimeout(() => setPreviewLoading(true), 0)
+    fetchRetreatPreview(slug, previewToken).then((res) => {
+      if (!alive) return
+      setDraftRetreat(res)
+      setPreviewLoading(false)
+    })
+    return () => {
+      alive = false
+      clearTimeout(t)
+    }
+  }, [publishedRetreat, previewToken, slug])
+
+  const r = publishedRetreat || draftRetreat
+  const effectiveSource = publishedRetreat ? source : draftRetreat ? 'supabase' : source
 
   useEffect(() => {
     if (!r?.slug) return
@@ -392,7 +413,7 @@ export default function RetreatDetail({ retreat: r, loading, source }) {
     })
   }, [r, reviews])
 
-  if (loading) {
+  if (loading || previewLoading) {
     return (
       <div className="container-x pt-10">
         <div className="h-[420px] animate-pulse rounded-3xl bg-line/50" />
@@ -403,7 +424,7 @@ export default function RetreatDetail({ retreat: r, loading, source }) {
     return (
       <section className="container-x py-32 text-center">
         <h1 className="text-2xl font-bold">İnziva bulunamadı</h1>
-        <p className="mt-2 text-muted">Bu inziva yayından kaldırılmış olabilir.</p>
+        <p className="mt-2 text-muted">Bu inziva yayından kaldırılmış veya önizleme bağlantısı geçersiz olabilir.</p>
         <Link to="/inzivalar" className="btn btn-primary mt-6">Tüm inzivalar</Link>
       </section>
     )
@@ -413,6 +434,7 @@ export default function RetreatDetail({ retreat: r, loading, source }) {
 
   return (
     <article className="pb-24 lg:pb-0">
+      {previewToken && <DraftPreviewBanner retreat={r} token={previewToken} onPublished={onPublished} />}
       <div className="container-x flex items-center justify-between gap-4 pt-6">
         <Link to="/inzivalar" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-brand">
           <ArrowLeft className="size-4" aria-hidden="true" /> Tüm inzivalar
@@ -541,7 +563,7 @@ export default function RetreatDetail({ retreat: r, loading, source }) {
           )}
 
           {/* Katılımcı Yorumları */}
-          <ReviewsSection retreat={r} reviews={reviews} source={source} />
+          <ReviewsSection retreat={r} reviews={reviews} source={effectiveSource} />
 
           {/* Sıkça Sorulan Sorular */}
           <section aria-labelledby="faq-heading" className="accordion">
@@ -561,7 +583,7 @@ export default function RetreatDetail({ retreat: r, loading, source }) {
         </div>
 
         <aside id="booking" aria-label="Ön rezervasyon" className="lg:sticky lg:top-24 lg:self-start">
-          <BookingBox retreat={r} source={source} key={r.slug} />
+          <BookingBox retreat={r} source={effectiveSource} key={r.slug} />
         </aside>
       </div>
 
