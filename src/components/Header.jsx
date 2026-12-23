@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, Heart } from 'lucide-react'
 import { Link } from '../lib/router'
 import { useRouter } from '../lib/routerContext'
+import { useFavorites } from '../lib/favoritesContext'
 
 export function Logo({ className = '' }) {
   return (
@@ -19,6 +20,7 @@ const NAV = [
 
 export default function Header({ onApply }) {
   const { path } = useRouter()
+  const { favorites } = useFavorites()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
@@ -56,6 +58,17 @@ export default function Header({ onApply }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link
+            to="/inzivalar?favori=1"
+            id="nav-favorites"
+            aria-label={`Favorilerim (${favorites.length})`}
+            className="btn btn-ghost relative px-3"
+          >
+            <Heart className={`size-4.5 ${favorites.length > 0 ? 'fill-accent text-accent' : ''}`} aria-hidden="true" />
+            {favorites.length > 0 && (
+              <span className="text-xs font-semibold text-ink tabular-nums">{favorites.length}</span>
+            )}
+          </Link>
           <button type="button" id="nav-host-apply" onClick={onApply} className="btn btn-primary hidden sm:inline-flex">
             Eğitmen / Tesis Başvurusu
           </button>

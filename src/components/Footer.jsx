@@ -52,9 +52,15 @@ export default function Footer({ onApply }) {
         </div>
       </div>
       <div className="border-t border-line">
-        <div className="container-x flex flex-col gap-2 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="container-x flex flex-col gap-3 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© {CURRENT_YEAR} Ferahla. Tüm hakları saklıdır.</p>
-          <p>KVKK Aydınlatma Metni · Kullanım Koşulları · Çerez Politikası</p>
+          <nav aria-label="Yasal bağlantılar" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link to="/kvkk" className="hover:text-brand">KVKK Aydınlatma Metni</Link>
+            <Link to="/kullanim-kosullari" className="hover:text-brand">Kullanım Koşulları</Link>
+            <Link to="/iptal-iade" className="hover:text-brand">İptal & İade</Link>
+            <Link to="/cerez-politikasi" className="hover:text-brand">Çerez Politikası</Link>
+            <Link to="/admin" className="text-muted/70 hover:text-brand">Yönetim</Link>
+          </nav>
         </div>
       </div>
     </footer>

@@ -5,9 +5,12 @@ import HostApplicationDialog from './components/HostApplicationDialog'
 import Home from './pages/Home'
 import Explore from './pages/Explore'
 import RetreatDetail from './pages/RetreatDetail'
+import Legal from './pages/Legal'
+import Admin from './pages/Admin'
 import NotFound from './pages/NotFound'
 import { fetchRetreats } from './lib/api'
 import { RouterContext } from './lib/routerContext'
+import { FavoritesProvider } from './lib/favorites'
 import { stripBase, withBase } from './lib/basePath'
 
 const readLocation = () => ({
@@ -16,6 +19,13 @@ const readLocation = () => ({
   hash: window.location.hash,
 })
 
+const LEGAL_ROUTES = {
+  '/kvkk': { slug: 'kvkk', title: 'KVKK Aydınlatma Metni' },
+  '/kullanim-kosullari': { slug: 'kullanim', title: 'Kullanım Koşulları' },
+  '/iptal-iade': { slug: 'iptal', title: 'İptal ve İade Politikası' },
+  '/cerez-politikasi': { slug: 'cerez', title: 'Çerez Politikası' },
+}
+
 export default function App() {
   const [loc, setLoc] = useState(readLocation)
   const [retreats, setRetreats] = useState([])
@@ -23,12 +33,20 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const hostDialogRef = useRef(null)
 
+  const reloadRetreats = useCallback(() => {
+    fetchRetreats().then(({ retreats: next, source: nextSource }) => {
+      setRetreats(next)
+      setSource(nextSource)
+      setLoading(false)
+    })
+  }, [])
+
   useEffect(() => {
     let alive = true
-    fetchRetreats().then(({ retreats, source }) => {
+    fetchRetreats().then(({ retreats: next, source: nextSource }) => {
       if (!alive) return
-      setRetreats(retreats)
-      setSource(source)
+      setRetreats(next)
+      setSource(nextSource)
       setLoading(false)
     })
     return () => {
@@ -65,6 +83,8 @@ export default function App() {
   useEffect(() => {
     const base = 'Ferahla.'
     if (loc.path === '/inzivalar') document.title = `İnzivaları Keşfet | ${base}`
+    else if (loc.path === '/admin') document.title = `Yönetim Paneli | ${base}`
+    else if (LEGAL_ROUTES[loc.path]) document.title = `${LEGAL_ROUTES[loc.path].title} | ${base}`
     else if (loc.path.startsWith('/inziva/')) {
       const r = retreats.find((x) => x.slug === loc.path.split('/')[2])
       document.title = r ? `${r.title} | ${base}` : `İnziva | ${base}`
@@ -75,6 +95,10 @@ export default function App() {
   if (loc.path === '/') page = <Home retreats={retreats} loading={loading} onApply={openHostDialog} />
   else if (loc.path === '/inzivalar')
     page = <Explore retreats={retreats} loading={loading} search={loc.search} />
+  else if (loc.path === '/admin')
+    page = <Admin onDataChanged={reloadRetreats} />
+  else if (LEGAL_ROUTES[loc.path])
+    page = <Legal slug={LEGAL_ROUTES[loc.path].slug} />
   else if (loc.path.startsWith('/inziva/')) {
     const slug = decodeURIComponent(loc.path.split('/')[2] || '')
     page = <RetreatDetail retreat={retreats.find((r) => r.slug === slug)} loading={loading} source={source} />
@@ -82,15 +106,17 @@ export default function App() {
 
   return (
     <RouterContext.Provider value={{ ...loc, navigate }}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-white">
-        İçeriğe geç
-      </a>
-      <Header onApply={openHostDialog} />
-      <main id="main" className="min-h-[70vh] pt-16">
-        {page}
-      </main>
-      <Footer onApply={openHostDialog} source={source} />
-      <HostApplicationDialog ref={hostDialogRef} />
+      <FavoritesProvider>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-white">
+          İçeriğe geç
+        </a>
+        <Header onApply={openHostDialog} />
+        <main id="main" className="min-h-[70vh] pt-16">
+          {page}
+        </main>
+        <Footer onApply={openHostDialog} source={source} />
+        <HostApplicationDialog ref={hostDialogRef} />
+      </FavoritesProvider>
     </RouterContext.Provider>
   )
 }

@@ -4,6 +4,7 @@ import {
   BadgeCheck, ShieldCheck, Wallet, Headset, ArrowRight, Compass, CalendarCheck, Smile,
 } from 'lucide-react'
 import RetreatCard from '../components/RetreatCard'
+import NewsletterBand from '../components/NewsletterBand'
 import { Link } from '../lib/router'
 import { useRouter } from '../lib/routerContext'
 import { assetUrl } from '../lib/basePath'
@@ -270,6 +271,8 @@ export default function Home({ retreats, loading, onApply }) {
           </div>
         </div>
       </section>
+      {/* BÜLTEN */}
+      <NewsletterBand />
     </>
   )
 }

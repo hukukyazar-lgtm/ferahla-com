@@ -2,6 +2,7 @@ import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
 import { X, CircleCheck, LoaderCircle } from 'lucide-react'
 import { createHostApplication } from '../lib/api'
 import { useDialogLightDismiss } from '../lib/dialogFallback'
+import { withBase } from '../lib/basePath'
 
 const HostApplicationDialog = forwardRef(function HostApplicationDialog(_, ref) {
   const dialogRef = useRef(null)
@@ -116,7 +117,11 @@ const HostApplicationDialog = forwardRef(function HostApplicationDialog(_, ref) 
           <label className="flex items-start gap-3 text-sm text-muted sm:col-span-2">
             <input type="checkbox" name="kvkk" required className="check mt-0.5" />
             <span>
-              Kişisel verilerimin başvurumun değerlendirilmesi amacıyla <span className="font-medium text-ink underline">KVKK Aydınlatma Metni</span> kapsamında işlenmesini kabul ediyorum.
+              Kişisel verilerimin başvurumun değerlendirilmesi amacıyla{' '}
+              <a href={withBase('/kvkk')} target="_blank" rel="noreferrer" className="font-medium text-ink underline hover:text-brand">
+                KVKK Aydınlatma Metni
+              </a>{' '}
+              kapsamında işlenmesini kabul ediyorum.
             </span>
           </label>
           {status === 'error' && (

@@ -121,3 +121,73 @@ create policy "host_applications_public_insert" on public.host_applications
 -- Tablo yetkileri (RLS ile birlikte çalışır)
 grant select on public.hosts, public.retreats to anon, authenticated;
 grant insert on public.bookings, public.host_applications to anon, authenticated;
+
+
+-- =========================================================
+-- FAZ 1 EKLENTİLERİ: Galeri, Dahil Olmayanlar, Bülten, Admin
+-- =========================================================
+alter table public.retreats
+  add column if not exists gallery_urls text[] not null default '{}',
+  add column if not exists excludes text[] not null default '{}',
+  add column if not exists level text default 'Her Seviye',
+  add column if not exists transport_note text;
+
+create table if not exists public.newsletter_subscribers (
+  id uuid primary key default gen_random_uuid(),
+  email text unique not null check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  kvkk_consent boolean not null default true check (kvkk_consent = true),
+  created_at timestamptz not null default now()
+);
+
+alter table public.newsletter_subscribers enable row level security;
+
+drop policy if exists "newsletter_public_insert" on public.newsletter_subscribers;
+create policy "newsletter_public_insert" on public.newsletter_subscribers
+  for insert to anon, authenticated
+  with check (kvkk_consent = true);
+
+grant insert on public.newsletter_subscribers to anon, authenticated;
+
+create table if not exists public.admin_users (
+  email text primary key,
+  created_at timestamptz not null default now()
+);
+
+alter table public.admin_users enable row level security;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.admin_users
+    where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+
+grant execute on function public.is_admin() to anon, authenticated;
+
+drop policy if exists "hosts_admin_all" on public.hosts;
+create policy "hosts_admin_all" on public.hosts
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "retreats_admin_all" on public.retreats;
+create policy "retreats_admin_all" on public.retreats
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "bookings_admin_all" on public.bookings;
+create policy "bookings_admin_all" on public.bookings
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "host_applications_admin_all" on public.host_applications;
+create policy "host_applications_admin_all" on public.host_applications
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "newsletter_admin_all" on public.newsletter_subscribers;
+create policy "newsletter_admin_all" on public.newsletter_subscribers
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+grant select, insert, update, delete on public.hosts, public.retreats, public.bookings, public.host_applications, public.newsletter_subscribers to authenticated;

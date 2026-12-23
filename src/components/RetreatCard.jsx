@@ -1,9 +1,13 @@
-import { CalendarDays, MapPin, Star, Clock } from 'lucide-react'
+import { CalendarDays, MapPin, Star, Clock, Heart } from 'lucide-react'
 import { Link } from '../lib/router'
 import { formatDateRange, formatTL } from '../lib/format'
+import { useFavorites } from '../lib/favoritesContext'
 
 export default function RetreatCard({ retreat: r, priority = false }) {
+  const { isFavorite, toggleFavorite } = useFavorites()
+  const fav = isFavorite(r.slug)
   const low = r.spots_left > 0 && r.spots_left <= 5
+
   return (
     <article className="group card relative flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
       <div className="relative aspect-[4/3] overflow-hidden bg-line">
@@ -19,11 +23,28 @@ export default function RetreatCard({ retreat: r, priority = false }) {
         <span className="absolute left-3 top-3 rounded-full bg-card/95 px-3 py-1 text-xs font-semibold text-brand shadow-sm backdrop-blur">
           {r.theme}
         </span>
-        {low && (
-          <span className="absolute right-3 top-3 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white shadow-sm">
-            Son {r.spots_left} yer
-          </span>
-        )}
+        <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
+          {low && (
+            <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white shadow-sm">
+              Son {r.spots_left} yer
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              toggleFavorite(r.slug)
+            }}
+            aria-pressed={fav}
+            aria-label={fav ? `${r.title} favorilerden çıkar` : `${r.title} favorilere ekle`}
+            className={`inline-flex size-8 items-center justify-center rounded-full shadow-sm backdrop-blur transition-colors cursor-pointer ${
+              fav ? 'bg-accent text-white' : 'bg-card/90 text-ink hover:bg-card hover:text-accent'
+            }`}
+          >
+            <Heart className={`size-4 ${fav ? 'fill-current' : ''}`} aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2 text-xs text-muted">

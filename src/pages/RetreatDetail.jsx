@@ -1,11 +1,35 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
-  ArrowLeft, CalendarDays, Clock, MapPin, Star, Users, Check, ChevronDown, Minus, Plus,
-  BedDouble, BedSingle, Utensils, LoaderCircle, CircleCheck, ShieldCheck, BadgeCheck,
+  ArrowLeft, CalendarDays, Clock, MapPin, Star, Users, Check, X, ChevronDown, ChevronLeft, ChevronRight,
+  Minus, Plus, BedDouble, BedSingle, Utensils, LoaderCircle, CircleCheck, ShieldCheck, BadgeCheck,
+  Heart, MessageCircle, Compass, Sparkles, Images,
 } from 'lucide-react'
 import { Link } from '../lib/router'
 import { createBooking } from '../lib/api'
 import { formatDateRange, formatTL, initials, nightsLabel } from '../lib/format'
+import { useFavorites } from '../lib/favoritesContext'
+import { useDialogLightDismiss } from '../lib/dialogFallback'
+
+const WHATSAPP_PHONE = (import.meta.env.VITE_WHATSAPP_PHONE || '908500000000').replace(/\D/g, '')
+
+const DEFAULT_FAQ = [
+  {
+    q: 'Tek başıma katılabilir miyim?',
+    a: 'Evet! Katılımcıların yaklaşık %70’i inzivalara tek başına geliyor. Hem paylaşımlı odada benzer ilgilere sahip bir oda arkadaşıyla eşleşebilir hem de tek kişilik oda seçebilirsin.',
+  },
+  {
+    q: 'Yoga veya meditasyon deneyimim yok, katılabilir miyim?',
+    a: 'Kesinlikle. Tüm pratikler yeni başlayanlara uygun alternatiflerle yönlendirilir; eğitmen grubun temposuna göre akışı uyarlar.',
+  },
+  {
+    q: 'Ön rezervasyon yaptığımda hemen ödeme alınır mı?',
+    a: 'Hayır. Ön rezervasyon tamamen ücretsizdir. Eğitmen veya tesis 48 saat içinde yerini onayladıktan sonra ödeme bilgileri sana iletilir.',
+  },
+  {
+    q: 'İptal ve iade koşulları nasıl?',
+    a: 'Ön rezervasyon aşamasında iptal ücretsizdir. Kesinleşmiş kayıtlarda başlangıçtan 14 günden fazla süre önce tam iade veya tarih değişikliği sunulur.',
+  },
+]
 
 function HostCard({ host }) {
   if (!host) return null
@@ -34,6 +58,134 @@ function HostCard({ host }) {
   )
 }
 
+function PhotoGallery({ images, title, theme }) {
+  const lightboxRef = useRef(null)
+  const [activeIdx, setActiveIdx] = useState(0)
+  useDialogLightDismiss(lightboxRef)
+
+  const list = images.length > 0 ? images : []
+  const openAt = (idx) => {
+    setActiveIdx(idx)
+    lightboxRef.current?.showModal()
+  }
+  const prev = () => setActiveIdx((i) => (i - 1 + list.length) % list.length)
+  const next = () => setActiveIdx((i) => (i + 1) % list.length)
+
+  return (
+    <div className="container-x mt-4">
+      <div className="grid gap-3 md:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => openAt(0)}
+          className={`group relative aspect-[16/9] overflow-hidden rounded-3xl bg-line text-left cursor-pointer ${
+            list.length > 1 ? 'md:col-span-2 md:aspect-[16/10]' : 'md:col-span-3 sm:aspect-[21/9]'
+          }`}
+          aria-label="Fotoğraf galerisini aç"
+        >
+          <img
+            src={list[0]}
+            alt={title}
+            fetchPriority="high"
+            className="size-full object-cover transition-transform duration-700 group-hover:scale-103"
+          />
+          <span className="absolute left-4 top-4 rounded-full bg-card/95 px-3 py-1 text-xs font-semibold text-brand">{theme}</span>
+          {list.length > 1 && (
+            <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur">
+              <Images className="size-3.5" aria-hidden="true" />
+              {list.length} fotoğraf
+            </span>
+          )}
+        </button>
+
+        {list.length > 1 && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
+            {list.slice(1, 3).map((src, idx) => (
+              <button
+                type="button"
+                key={src + idx}
+                onClick={() => openAt(idx + 1)}
+                className="group relative aspect-[16/10] overflow-hidden rounded-2xl bg-line cursor-pointer md:aspect-auto md:h-full"
+                aria-label={`Galeri fotoğrafı ${idx + 2}`}
+              >
+                <img src={src} alt={`${title} - ${idx + 2}`} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                {idx === 1 && list.length > 3 && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-ink/45 text-sm font-semibold text-white">
+                    +{list.length - 3} fotoğraf daha
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Lightbox Dialog */}
+      <dialog
+        ref={lightboxRef}
+        id="gallery-lightbox"
+        aria-label={`${title} fotoğraf galerisi`}
+        closedby="any"
+        className="m-auto w-[min(100%-1.5rem,60rem)] max-h-[92dvh] overflow-hidden rounded-3xl border border-line bg-ink p-0 text-white shadow-lift"
+      >
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
+          <p className="text-xs font-medium text-white/80">
+            {activeIdx + 1} / {list.length} · {title}
+          </p>
+          <button
+            type="button"
+            onClick={() => lightboxRef.current?.close()}
+            className="inline-flex size-8 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white cursor-pointer"
+            aria-label="Galeriyi kapat"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+        <div className="relative flex items-center justify-center bg-black/50">
+          {list[activeIdx] && (
+            <img src={list[activeIdx]} alt={`${title} - ${activeIdx + 1}`} className="max-h-[72dvh] w-full object-contain" />
+          )}
+          {list.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={prev}
+                aria-label="Önceki fotoğraf"
+                className="absolute left-3 inline-flex size-10 items-center justify-center rounded-full bg-ink/70 text-white hover:bg-ink cursor-pointer"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+              <button
+                type="button"
+                onClick={next}
+                aria-label="Sonraki fotoğraf"
+                className="absolute right-3 inline-flex size-10 items-center justify-center rounded-full bg-ink/70 text-white hover:bg-ink cursor-pointer"
+              >
+                <ChevronRight className="size-5" />
+              </button>
+            </>
+          )}
+        </div>
+        {list.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto bg-ink px-4 py-3">
+            {list.map((src, idx) => (
+              <button
+                type="button"
+                key={src + idx}
+                onClick={() => setActiveIdx(idx)}
+                className={`h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-opacity cursor-pointer ${
+                  idx === activeIdx ? 'border-accent opacity-100' : 'border-transparent opacity-55 hover:opacity-85'
+                }`}
+              >
+                <img src={src} alt="" className="size-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+      </dialog>
+    </div>
+  )
+}
+
 function BookingBox({ retreat: r, source }) {
   const rooms = [
     r.room_types.includes('Paylaşımlı Oda') && { id: 'shared', label: 'Paylaşımlı Oda', price: r.price_shared, icon: BedDouble },
@@ -47,6 +199,11 @@ function BookingBox({ retreat: r, source }) {
 
   const unit = rooms.find((x) => x.id === room)?.price ?? r.price_shared
   const total = unit * guests
+
+  const whatsappText = encodeURIComponent(
+    `Merhaba Ferahla! "${r.title}" (${formatDateRange(r.start_date, r.duration_days)}) hakkında bilgi almak istiyorum.`,
+  )
+  const whatsappHref = `https://wa.me/${WHATSAPP_PHONE}?text=${whatsappText}`
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -171,7 +328,8 @@ function BookingBox({ retreat: r, source }) {
           <label className="flex items-start gap-3 text-xs leading-relaxed text-muted">
             <input type="checkbox" name="kvkk" required className="check mt-0.5" />
             <span>
-              Kişisel verilerimin ön rezervasyon sürecinin yürütülmesi amacıyla <span className="font-medium text-ink underline">KVKK Aydınlatma Metni</span> kapsamında işlenmesini ve eğitmenle paylaşılmasını kabul ediyorum.
+              Kişisel verilerimin ön rezervasyon sürecinin yürütülmesi amacıyla{' '}
+              <Link to="/kvkk" className="font-medium text-ink underline hover:text-brand">KVKK Aydınlatma Metni</Link> kapsamında işlenmesini ve eğitmenle paylaşılmasını kabul ediyorum.
             </span>
           </label>
         </div>
@@ -182,9 +340,21 @@ function BookingBox({ retreat: r, source }) {
           {status === 'sending' && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
           Ön Rezervasyon Yap
         </button>
+
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noreferrer"
+          id="whatsapp-ask"
+          className="btn btn-outline w-full border-brand/30 text-brand hover:bg-brand-soft"
+        >
+          <MessageCircle className="size-4" aria-hidden="true" />
+          WhatsApp’tan Sor
+        </a>
+
         <p className="flex items-center justify-center gap-1.5 text-xs text-muted">
           <ShieldCheck className="size-3.5 text-brand" aria-hidden="true" />
-          Şu an ödeme alınmaz · Ücretsiz iptal
+          Şu an ödeme alınmaz · <Link to="/iptal-iade" className="underline hover:text-brand">Ücretsiz iptal</Link>
         </p>
       </form>
     </div>
@@ -192,6 +362,8 @@ function BookingBox({ retreat: r, source }) {
 }
 
 export default function RetreatDetail({ retreat: r, loading, source }) {
+  const { isFavorite, toggleFavorite } = useFavorites()
+
   if (loading) {
     return (
       <div className="container-x pt-10">
@@ -209,21 +381,27 @@ export default function RetreatDetail({ retreat: r, loading, source }) {
     )
   }
 
+  const fav = isFavorite(r.slug)
+
   return (
     <article className="pb-24 lg:pb-0">
-      <div className="container-x pt-6">
+      <div className="container-x flex items-center justify-between gap-4 pt-6">
         <Link to="/inzivalar" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-brand">
           <ArrowLeft className="size-4" aria-hidden="true" /> Tüm inzivalar
         </Link>
+        <button
+          type="button"
+          onClick={() => toggleFavorite(r.slug)}
+          aria-pressed={fav}
+          className={`btn ${fav ? 'bg-accent-soft text-accent border border-accent/30' : 'btn-outline'}`}
+        >
+          <Heart className={`size-4 ${fav ? 'fill-current' : ''}`} aria-hidden="true" />
+          {fav ? 'Favorilerde' : 'Favorilere Ekle'}
+        </button>
       </div>
 
-      {/* Kapak */}
-      <div className="container-x mt-4">
-        <div className="relative aspect-[16/9] overflow-hidden rounded-3xl bg-line sm:aspect-[21/9]">
-          <img src={r.cover_url} alt={r.title} fetchPriority="high" className="size-full object-cover" />
-          <span className="absolute left-4 top-4 rounded-full bg-card/95 px-3 py-1 text-xs font-semibold text-brand">{r.theme}</span>
-        </div>
-      </div>
+      {/* Çoklu Fotoğraf Galerisi */}
+      <PhotoGallery images={r.gallery_urls} title={r.title} theme={r.theme} />
 
       <div className="container-x mt-8 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-10">
@@ -242,8 +420,31 @@ export default function RetreatDetail({ retreat: r, loading, source }) {
               )}
             </div>
             {r.description && <p className="mt-6 text-base leading-relaxed text-muted">{r.description}</p>}
+
+            {/* Seviye & Ulaşım bilgi kutusu */}
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="card flex items-start gap-3 p-4">
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                  <Sparkles className="size-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">Seviye</p>
+                  <p className="mt-0.5 text-sm font-medium text-ink">{r.level}</p>
+                </div>
+              </div>
+              <div className="card flex items-start gap-3 p-4">
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+                  <Compass className="size-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">Ulaşım</p>
+                  <p className="mt-0.5 text-sm font-medium text-ink">{r.transport_note}</p>
+                </div>
+              </div>
+            </div>
+
             {r.diets.length > 0 && (
-              <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted">
+              <p className="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted">
                 <Utensils className="size-4 text-brand" aria-hidden="true" />
                 {r.diets.map((d) => <span key={d} className="chip border-brand/20 text-brand">{d}</span>)}
               </p>
@@ -252,21 +453,40 @@ export default function RetreatDetail({ retreat: r, loading, source }) {
 
           <HostCard host={r.host} />
 
-          {r.includes.length > 0 && (
-            <section aria-labelledby="includes-heading">
-              <h2 id="includes-heading" className="text-xl font-semibold">Fiyata dahil olanlar</h2>
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                {r.includes.map((item) => (
-                  <li key={item} className="flex items-start gap-3 text-sm">
-                    <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
-                      <Check className="size-3" aria-hidden="true" />
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {/* Dahil olanlar & dahil olmayanlar */}
+          <section aria-labelledby="includes-heading" className="grid gap-6 sm:grid-cols-2">
+            {r.includes.length > 0 && (
+              <div className="card p-6">
+                <h2 id="includes-heading" className="text-lg font-semibold">Fiyata dahil olanlar</h2>
+                <ul className="mt-4 space-y-3">
+                  {r.includes.map((item) => (
+                    <li key={item} className="flex items-start gap-3 text-sm">
+                      <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                        <Check className="size-3" aria-hidden="true" />
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {r.excludes.length > 0 && (
+              <div className="card p-6">
+                <h2 className="text-lg font-semibold">Fiyata dahil olmayanlar</h2>
+                <ul className="mt-4 space-y-3">
+                  {r.excludes.map((item) => (
+                    <li key={item} className="flex items-start gap-3 text-sm text-muted">
+                      <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-line text-muted">
+                        <X className="size-3" aria-hidden="true" />
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
 
           {r.program.length > 0 && (
             <section aria-labelledby="program-heading" className="accordion">
@@ -291,6 +511,22 @@ export default function RetreatDetail({ retreat: r, loading, source }) {
               </div>
             </section>
           )}
+
+          {/* Sıkça Sorulan Sorular */}
+          <section aria-labelledby="faq-heading" className="accordion">
+            <h2 id="faq-heading" className="text-xl font-semibold">Sıkça sorulan sorular</h2>
+            <div className="card mt-4 divide-y divide-line overflow-hidden">
+              {DEFAULT_FAQ.map((item) => (
+                <details key={item.q}>
+                  <summary className="flex items-center gap-3 px-5 py-4 text-sm font-semibold hover:bg-page">
+                    <ChevronDown className="chev size-4 shrink-0 text-brand" aria-hidden="true" />
+                    <span>{item.q}</span>
+                  </summary>
+                  <p className="px-5 pb-5 pl-12 text-sm leading-relaxed text-muted">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
         </div>
 
         <aside id="booking" aria-label="Ön rezervasyon" className="lg:sticky lg:top-24 lg:self-start">
