@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Search, MapPin, Sparkles, Clock, Flower2, Wind, MoonStar, Mountain, HeartPulse,
   BadgeCheck, ShieldCheck, Wallet, Headset, ArrowRight, Compass, CalendarCheck, Smile,
@@ -8,6 +8,7 @@ import NewsletterBand from '../components/NewsletterBand'
 import { Link } from '../lib/router'
 import { useRouter } from '../lib/routerContext'
 import { assetUrl } from '../lib/basePath'
+import { buildHomeJsonLd, setPageSeo } from '../lib/seo'
 import { REGIONS, THEMES, DURATIONS } from '../data/fallbackRetreats'
 
 const CATEGORIES = [
@@ -101,6 +102,15 @@ function SearchBar() {
 }
 
 export default function Home({ retreats, loading, onApply }) {
+  useEffect(() => {
+    setPageSeo({
+      title: "Ferahla. | Türkiye'nin Wellness & İnziva Pazaryeri",
+      description:
+        "Kazdağları'ndan Kaş'a, Kapadokya'dan Urla'ya; yoga kampları, nefes & detoks, sessizlik ve longevity inzivalarını keşfet, karşılaştır ve güvenle ön rezervasyon yap.",
+      jsonLd: buildHomeJsonLd(),
+    })
+  }, [])
+
   const featured = (retreats.some((r) => r.is_featured) ? retreats.filter((r) => r.is_featured) : retreats).slice(0, 6)
   const countBy = (key, val) => retreats.filter((r) => r[key] === val).length
 

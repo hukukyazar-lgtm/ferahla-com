@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   LogOut, Plus, Pencil, Trash2, Eye, EyeOff, Upload, LoaderCircle, Check, X,
-  MessageCircle, Phone, Mail, RefreshCw, Copy, Lock,
+  MessageCircle, Phone, Mail, RefreshCw, Copy, Lock, Star,
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import {
   fetchAdminDashboard, saveRetreat, deleteRetreat,
   updateBookingStatus, updateApplicationStatus, uploadRetreatImage,
+  updateReviewPublished, deleteReview,
 } from '../lib/api'
 import { REGIONS, THEMES } from '../data/fallbackRetreats'
 import { formatTL } from '../lib/format'
@@ -383,8 +384,8 @@ function RetreatEditor({ initial, hosts, onSave, onCancel }) {
 export default function Admin({ onDataChanged }) {
   const [session, setSession] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
-  const [tab, setTab] = useState('retreats') // retreats | bookings | applications | newsletter
-  const [data, setData] = useState({ retreats: [], hosts: [], bookings: [], applications: [], subscribers: [] })
+  const [tab, setTab] = useState('retreats') // retreats | bookings | applications | reviews | newsletter
+  const [data, setData] = useState({ retreats: [], hosts: [], bookings: [], applications: [], subscribers: [], reviews: [] })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(null) // null | 'new' | retreatObj
@@ -477,6 +478,7 @@ export default function Admin({ onDataChanged }) {
     { id: 'retreats', label: `İnzivalar (${data.retreats.length})` },
     { id: 'bookings', label: `Rezervasyonlar (${data.bookings.length})` },
     { id: 'applications', label: `Başvurular (${data.applications.length})` },
+    { id: 'reviews', label: `Yorumlar (${data.reviews.length})` },
     { id: 'newsletter', label: `Bülten (${data.subscribers.length})` },
   ]
 
@@ -715,6 +717,60 @@ export default function Admin({ onDataChanged }) {
                 </div>
               ))}
             </div>
+          )}
+        </section>
+      )}
+      {/* YORUMLAR */}
+      {tab === 'reviews' && (
+        <section className="mt-6 space-y-4">
+          {data.reviews.length === 0 ? (
+            <div className="card p-10 text-center text-sm text-muted">Henüz katılımcı yorumu yok.</div>
+          ) : (
+            data.reviews.map((rv) => (
+              <div key={rv.id} className="card space-y-3 p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${rv.is_published ? 'bg-brand-soft text-brand' : 'bg-accent-soft text-accent'}`}>
+                        {rv.is_published ? 'Yayında' : 'Onay Bekliyor'}
+                      </span>
+                      <span className="text-xs text-muted">{rv.retreat_slug}</span>
+                    </div>
+                    <h2 className="mt-1.5 text-base font-semibold">{rv.author_name}</h2>
+                  </div>
+                  <span className="inline-flex items-center gap-0.5 text-accent">
+                    {Array.from({ length: rv.rating }).map((_, i) => (
+                      <Star key={i} className="size-4 fill-current" aria-hidden="true" />
+                    ))}
+                  </span>
+                </div>
+                <p className="rounded-xl bg-page px-3.5 py-2.5 text-sm text-muted">{rv.comment}</p>
+                <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await updateReviewPublished(rv.id, !rv.is_published)
+                      load()
+                    }}
+                    className={`btn px-3 py-1.5 text-xs ${rv.is_published ? 'btn-outline' : 'btn-primary'}`}
+                  >
+                    {rv.is_published ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                    {rv.is_published ? 'Gizle' : 'Onayla ve Yayınla'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!window.confirm('Bu yorumu silmek istediğine emin misin?')) return
+                      await deleteReview(rv.id)
+                      load()
+                    }}
+                    className="btn btn-ghost px-3 py-1.5 text-xs text-red-700"
+                  >
+                    <Trash2 className="size-3.5" /> Sil
+                  </button>
+                </div>
+              </div>
+            ))
           )}
         </section>
       )}

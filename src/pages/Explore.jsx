@@ -6,6 +6,7 @@ import { useRouter } from '../lib/routerContext'
 import { useDialogLightDismiss } from '../lib/dialogFallback'
 import { useFavorites } from '../lib/favoritesContext'
 import { REGIONS, THEMES, DURATIONS, BUDGETS, AMENITIES } from '../data/fallbackRetreats'
+import { REGION_GUIDES } from '../data/regionGuides'
 
 const SORTS = [
   { id: 'recommended', label: 'Önerilen' },
@@ -190,14 +191,31 @@ export default function Explore({ retreats, loading, search }) {
 
   const active = Object.entries(filters).flatMap(([key, vals]) => vals.map((v) => ({ key, v, label: labelOf(key, v) })))
   const hasAnyFilter = active.length > 0 || Boolean(query.trim()) || onlyFavs
+  const singleRegion = filters.region.length === 1 ? filters.region[0] : null
+  const regionGuide = singleRegion ? REGION_GUIDES[singleRegion] : null
 
   return (
     <div className="container-x pb-8 pt-10">
       <header className="flex flex-col gap-2">
         <p className="eyebrow">Keşfet</p>
-        <h1 className="text-3xl font-bold sm:text-4xl">Türkiye’deki inzivalar</h1>
+        <h1 className="text-3xl font-bold sm:text-4xl">
+          {singleRegion ? `${singleRegion} inzivaları` : 'Türkiye’deki inzivalar'}
+        </h1>
         <p className="text-sm text-muted">Yoga kampları, nefes & detoks, sessizlik ve longevity programlarını karşılaştır.</p>
       </header>
+
+      {regionGuide && (
+        <section aria-label={`${singleRegion} bölge rehberi`} className="card paper mt-5 grid gap-3 p-5 sm:grid-cols-3">
+          <div className="sm:col-span-2">
+            <p className="eyebrow">{singleRegion} Rehberi</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink">{regionGuide.highlight}</p>
+          </div>
+          <div className="space-y-1.5 border-t border-line pt-3 text-xs text-muted sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+            <p><strong className="text-ink">En iyi dönem:</strong> {regionGuide.season}</p>
+            <p><strong className="text-ink">Ulaşım:</strong> {regionGuide.access}</p>
+          </div>
+        </section>
+      )}
 
       {/* Arama ve Favori / Karşılaştırma çubuğu */}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">

@@ -1,14 +1,16 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, CalendarDays, Clock, MapPin, Star, Users, Check, X, ChevronDown, ChevronLeft, ChevronRight,
   Minus, Plus, BedDouble, BedSingle, Utensils, LoaderCircle, CircleCheck, ShieldCheck, BadgeCheck,
   Heart, MessageCircle, Compass, Sparkles, Images,
 } from 'lucide-react'
 import { Link } from '../lib/router'
-import { createBooking } from '../lib/api'
+import { createBooking, fetchReviewsByRetreat } from '../lib/api'
 import { formatDateRange, formatTL, initials, nightsLabel } from '../lib/format'
 import { useFavorites } from '../lib/favoritesContext'
 import { useDialogLightDismiss } from '../lib/dialogFallback'
+import ReviewsSection from '../components/ReviewsSection'
+import { buildRetreatJsonLd, setPageSeo } from '../lib/seo'
 
 const WHATSAPP_PHONE = (import.meta.env.VITE_WHATSAPP_PHONE || '908500000000').replace(/\D/g, '')
 
@@ -42,10 +44,12 @@ function HostCard({ host }) {
           {initials(host.name)}
         </span>
       )}
-      <div>
+      <div className="min-w-0 flex-1">
         <p className="eyebrow">Eğitmenin</p>
         <h2 id="host-heading" className="mt-1 flex items-center gap-2 text-lg font-semibold">
-          {host.name}
+          <Link to={`/egitmen/${host.slug}`} className="hover:text-brand">
+            {host.name}
+          </Link>
           <BadgeCheck className="size-5 text-brand" aria-label="Doğrulanmış eğitmen" />
         </h2>
         <p className="text-sm font-medium text-muted">
@@ -53,6 +57,9 @@ function HostCard({ host }) {
           {host.years_experience ? ` · ${host.years_experience} yıl deneyim` : ''}
         </p>
         {host.bio && <p className="mt-3 text-sm leading-relaxed text-muted">{host.bio}</p>}
+        <Link to={`/egitmen/${host.slug}`} id="host-profile-link" className="mt-3 inline-flex text-sm font-semibold text-brand hover:underline">
+          Eğitmen profilini ve tüm kamplarını gör →
+        </Link>
       </div>
     </section>
   )
@@ -363,6 +370,27 @@ function BookingBox({ retreat: r, source }) {
 
 export default function RetreatDetail({ retreat: r, loading, source }) {
   const { isFavorite, toggleFavorite } = useFavorites()
+  const [reviews, setReviews] = useState([])
+
+  useEffect(() => {
+    if (!r?.slug) return
+    let alive = true
+    fetchReviewsByRetreat(r.slug).then((list) => {
+      if (alive) setReviews(list)
+    })
+    return () => {
+      alive = false
+    }
+  }, [r?.slug])
+
+  useEffect(() => {
+    if (!r) return
+    setPageSeo({
+      title: `${r.title} | Ferahla.`,
+      description: r.summary || r.description,
+      jsonLd: buildRetreatJsonLd(r, reviews),
+    })
+  }, [r, reviews])
 
   if (loading) {
     return (
@@ -511,6 +539,9 @@ export default function RetreatDetail({ retreat: r, loading, source }) {
               </div>
             </section>
           )}
+
+          {/* Katılımcı Yorumları */}
+          <ReviewsSection retreat={r} reviews={reviews} source={source} />
 
           {/* Sıkça Sorulan Sorular */}
           <section aria-labelledby="faq-heading" className="accordion">

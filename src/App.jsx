@@ -5,6 +5,7 @@ import HostApplicationDialog from './components/HostApplicationDialog'
 import Home from './pages/Home'
 import Explore from './pages/Explore'
 import RetreatDetail from './pages/RetreatDetail'
+import HostProfile from './pages/HostProfile'
 import Legal from './pages/Legal'
 import Admin from './pages/Admin'
 import NotFound from './pages/NotFound'
@@ -99,7 +100,10 @@ export default function App() {
     page = <Admin onDataChanged={reloadRetreats} />
   else if (LEGAL_ROUTES[loc.path])
     page = <Legal slug={LEGAL_ROUTES[loc.path].slug} />
-  else if (loc.path.startsWith('/inziva/')) {
+  else if (loc.path.startsWith('/egitmen/')) {
+    const slug = decodeURIComponent(loc.path.split('/')[2] || '')
+    page = <HostProfile slug={slug} retreats={retreats} loading={loading} />
+  } else if (loc.path.startsWith('/inziva/')) {
     const slug = decodeURIComponent(loc.path.split('/')[2] || '')
     page = <RetreatDetail retreat={retreats.find((r) => r.slug === slug)} loading={loading} source={source} />
   } else page = <NotFound />

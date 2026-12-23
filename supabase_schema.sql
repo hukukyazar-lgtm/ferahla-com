@@ -191,3 +191,42 @@ create policy "newsletter_admin_all" on public.newsletter_subscribers
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 grant select, insert, update, delete on public.hosts, public.retreats, public.bookings, public.host_applications, public.newsletter_subscribers to authenticated;
+
+
+-- =========================================================
+-- FAZ 2 EKLENTİLERİ: Eğitmen Profili & Katılımcı Yorumları
+-- =========================================================
+alter table public.hosts
+  add column if not exists slug text unique,
+  add column if not exists city text,
+  add column if not exists specialties text[] not null default '{}',
+  add column if not exists certifications text[] not null default '{}';
+
+create table if not exists public.reviews (
+  id           uuid primary key default gen_random_uuid(),
+  retreat_id   uuid references public.retreats(id) on delete cascade,
+  retreat_slug text not null,
+  author_name  text not null check (char_length(author_name) between 2 and 80),
+  rating       int  not null check (rating between 1 and 5),
+  comment      text not null check (char_length(comment) between 10 and 1200),
+  is_published boolean not null default false,
+  created_at   timestamptz not null default now()
+);
+create index if not exists reviews_retreat_idx on public.reviews (retreat_slug, is_published);
+
+alter table public.reviews enable row level security;
+
+drop policy if exists "reviews_public_read" on public.reviews;
+create policy "reviews_public_read" on public.reviews
+  for select to anon, authenticated using (is_published = true);
+
+drop policy if exists "reviews_public_insert" on public.reviews;
+create policy "reviews_public_insert" on public.reviews
+  for insert to anon, authenticated with check (is_published = false);
+
+drop policy if exists "reviews_admin_all" on public.reviews;
+create policy "reviews_admin_all" on public.reviews
+  for all to authenticated using (private.is_admin()) with check (private.is_admin());
+
+grant select, insert on public.reviews to anon, authenticated;
+grant update, delete on public.reviews to authenticated;

@@ -4,6 +4,37 @@ import { assetUrl } from './basePath'
 
 const DEFAULT_EXCLUDES = ['Ulaşım / uçak bileti', 'Kişisel harcamalar', 'Seyahat sağlık sigortası']
 
+const FALLBACK_REVIEWS = [
+  {
+    id: 'fb-1',
+    retreat_slug: 'kazdaglari-orman-yoga-inzivasi',
+    author_name: 'Deniz K.',
+    rating: 5,
+    comment: 'Tek başıma katılmaktan biraz çekiniyordum ama ilk akşam çemberinde herkesle hemen kaynaştık. Sabah çam kokusu içinde yapılan yoga inanılmaz dinlendiriciydi.',
+    created_at: '2026-11-15T10:00:00Z',
+  },
+  {
+    id: 'fb-2',
+    retreat_slug: 'kazdaglari-orman-yoga-inzivasi',
+    author_name: 'Burak T.',
+    rating: 5,
+    comment: 'Yemekler gerçekten çok lezzetliydi, hiç aç kalmadık. Elif hocanın sakin anlatımı yeni başlayanlar için harika.',
+    created_at: '2026-11-20T10:00:00Z',
+  },
+]
+
+const hostSlugFallback = (name = '') =>
+  name
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
 const normalize = (r) => {
   const rawHost = r.host || r.hosts || null
   const cover = assetUrl(r.cover_url)
@@ -15,7 +46,15 @@ const normalize = (r) => {
     rating: r.rating != null ? Number(r.rating) : null,
     cover_url: cover,
     gallery_urls: rawGallery.filter(Boolean).map(assetUrl),
-    host: rawHost ? { ...rawHost, avatar_url: assetUrl(rawHost.avatar_url) } : null,
+    host: rawHost
+      ? {
+          ...rawHost,
+          slug: rawHost.slug || hostSlugFallback(rawHost.name),
+          avatar_url: assetUrl(rawHost.avatar_url),
+          specialties: rawHost.specialties || [],
+          certifications: rawHost.certifications || [],
+        }
+      : null,
     program: Array.isArray(r.program) ? r.program : [],
     includes: r.includes || [],
     excludes: Array.isArray(r.excludes) && r.excludes.length > 0 ? r.excludes : DEFAULT_EXCLUDES,
@@ -37,7 +76,7 @@ export async function fetchRetreats() {
   try {
     const { data, error } = await supabase
       .from('retreats')
-      .select('*, hosts(id, name, title, bio, avatar_url, years_experience)')
+      .select('*, hosts(id, slug, name, title, bio, avatar_url, years_experience, city, specialties, certifications)')
       .eq('is_published', true)
       .order('start_date', { ascending: true })
     if (error) throw error
@@ -49,6 +88,32 @@ export async function fetchRetreats() {
     console.warn('[Ferahla] Supabase okunamadı, örnek veri kullanılıyor:', err?.message || err)
     return { retreats: FALLBACK_RETREATS.map(normalize), source: 'fallback' }
   }
+}
+
+/** Bir inzivanın yayındaki yorumlarını çeker. */
+export async function fetchReviewsByRetreat(retreatSlug) {
+  if (!isSupabaseConfigured) {
+    return FALLBACK_REVIEWS.filter((x) => x.retreat_slug === retreatSlug)
+  }
+  const { data, error } = await supabase
+    .from('reviews')
+    .select('id, retreat_slug, author_name, rating, comment, created_at')
+    .eq('retreat_slug', retreatSlug)
+    .eq('is_published', true)
+    .order('created_at', { ascending: false })
+  if (error) return []
+  return data || []
+}
+
+/** Yeni katılımcı yorumu ekler (moderasyon bekliyor olarak: is_published = false). */
+export async function createReview(payload) {
+  if (!isSupabaseConfigured) {
+    await new Promise((r) => setTimeout(r, 400))
+    return { ok: true, demo: true }
+  }
+  const { error } = await supabase.from('reviews').insert({ ...payload, is_published: false })
+  if (error) return { ok: false, error: error.message }
+  return { ok: true }
 }
 
 /** Ön rezervasyonu `bookings` tablosuna ekler. */
@@ -93,14 +158,15 @@ export async function subscribeNewsletter(email) {
 
 export async function fetchAdminDashboard() {
   if (!supabase) return { ok: false, error: 'Supabase yapılandırılmamış.' }
-  const [retreatsRes, hostsRes, bookingsRes, appsRes, newsRes] = await Promise.all([
+  const [retreatsRes, hostsRes, bookingsRes, appsRes, newsRes, reviewsRes] = await Promise.all([
     supabase.from('retreats').select('*, hosts(id, name)').order('start_date', { ascending: true }),
     supabase.from('hosts').select('*').order('name', { ascending: true }),
     supabase.from('bookings').select('*').order('created_at', { ascending: false }),
     supabase.from('host_applications').select('*').order('created_at', { ascending: false }),
     supabase.from('newsletter_subscribers').select('*').order('created_at', { ascending: false }),
+    supabase.from('reviews').select('*').order('created_at', { ascending: false }),
   ])
-  const firstErr = [retreatsRes, hostsRes, bookingsRes, appsRes, newsRes].find((r) => r.error)?.error
+  const firstErr = [retreatsRes, hostsRes, bookingsRes, appsRes, newsRes, reviewsRes].find((r) => r.error)?.error
   if (firstErr) return { ok: false, error: firstErr.message }
   return {
     ok: true,
@@ -109,7 +175,22 @@ export async function fetchAdminDashboard() {
     bookings: bookingsRes.data || [],
     applications: appsRes.data || [],
     subscribers: newsRes.data || [],
+    reviews: reviewsRes.data || [],
   }
+}
+
+export async function updateReviewPublished(id, is_published) {
+  if (!supabase) return { ok: false, error: 'Supabase yok.' }
+  const { error } = await supabase.from('reviews').update({ is_published }).eq('id', id)
+  if (error) return { ok: false, error: error.message }
+  return { ok: true }
+}
+
+export async function deleteReview(id) {
+  if (!supabase) return { ok: false, error: 'Supabase yok.' }
+  const { error } = await supabase.from('reviews').delete().eq('id', id)
+  if (error) return { ok: false, error: error.message }
+  return { ok: true }
 }
 
 export async function saveRetreat(record) {
