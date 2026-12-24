@@ -1,0 +1,22 @@
+{
+  "name": "Ferahla. — Wellness & İnziva Pazaryeri",
+  "short_name": "Ferahla.",
+  "description": "Türkiye'nin yoga kampı, nefes/detoks, sessizlik ve longevity inziva pazaryeri.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#2D5A4C",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "ig/ferahla_logo.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg"
+    }
+  ]
+}

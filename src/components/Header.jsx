@@ -14,6 +14,7 @@ export function Logo({ className = '' }) {
 
 const NAV = [
   { to: '/inzivalar', label: 'İnzivalar' },
+  { to: '/takvim', label: 'Takvim' },
   { to: '/#bolgeler', label: 'Bölgeler' },
   { to: '/#nasil-calisir', label: 'Nasıl Çalışır?' },
 ]

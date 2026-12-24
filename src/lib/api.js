@@ -236,6 +236,24 @@ export async function deleteRetreat(id) {
   return { ok: true }
 }
 
+export async function saveHost(record) {
+  if (!supabase) return { ok: false, error: 'Supabase yok.' }
+  const { id, ...fields } = record
+  const query = id
+    ? supabase.from('hosts').update(fields).eq('id', id).select().single()
+    : supabase.from('hosts').insert(fields).select().single()
+  const { data, error } = await query
+  if (error) return { ok: false, error: error.message }
+  return { ok: true, data }
+}
+
+export async function deleteHost(id) {
+  if (!supabase) return { ok: false, error: 'Supabase yok.' }
+  const { error } = await supabase.from('hosts').delete().eq('id', id)
+  if (error) return { ok: false, error: error.message }
+  return { ok: true }
+}
+
 export async function updateBookingStatus(id, status) {
   if (!supabase) return { ok: false, error: 'Supabase yok.' }
   const { error } = await supabase.from('bookings').update({ status }).eq('id', id)

@@ -101,7 +101,7 @@ function SearchBar() {
   )
 }
 
-export default function Home({ retreats, loading, onApply }) {
+export default function Home({ retreats, loading, onApply, onOpenQuiz }) {
   useEffect(() => {
     setPageSeo({
       title: "Ferahla. | Türkiye'nin Wellness & İnziva Pazaryeri",
@@ -140,11 +140,22 @@ export default function Home({ retreats, loading, onApply }) {
           <div className="mt-9 fade-up" style={{ animationDelay: '120ms' }}>
             <SearchBar />
           </div>
-          <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-white/85">
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/85">
             <span>✓ Ön rezervasyon ücretsiz</span>
             <span>✓ 6 bölgede seçkin tesisler</span>
             <span>✓ Şeffaf TL fiyat</span>
-          </p>
+            {onOpenQuiz && (
+              <button
+                type="button"
+                id="open-quiz-btn"
+                onClick={onOpenQuiz}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/15 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur transition-colors hover:bg-white hover:text-brand cursor-pointer"
+              >
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                Kararsız mısın? 4 Soruda İnzivanı Bul →
+              </button>
+            )}
+          </div>
         </div>
       </section>
 

@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import HostApplicationDialog from './components/HostApplicationDialog'
+import RetreatQuizDialog from './components/RetreatQuizDialog'
 import Home from './pages/Home'
-import Explore from './pages/Explore'
-import RetreatDetail from './pages/RetreatDetail'
-import HostProfile from './pages/HostProfile'
-import Legal from './pages/Legal'
-import Admin from './pages/Admin'
-import NotFound from './pages/NotFound'
 import { fetchRetreats } from './lib/api'
 import { RouterContext } from './lib/routerContext'
 import { FavoritesProvider } from './lib/favorites'
 import { stripBase, withBase } from './lib/basePath'
+
+const Explore = lazy(() => import('./pages/Explore'))
+const Calendar = lazy(() => import('./pages/Calendar'))
+const RetreatDetail = lazy(() => import('./pages/RetreatDetail'))
+const HostProfile = lazy(() => import('./pages/HostProfile'))
+const Legal = lazy(() => import('./pages/Legal'))
+const Admin = lazy(() => import('./pages/Admin'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
 const readLocation = () => ({
   path: stripBase(window.location.pathname),
@@ -27,12 +30,21 @@ const LEGAL_ROUTES = {
   '/cerez-politikasi': { slug: 'cerez', title: 'Çerez Politikası' },
 }
 
+function PageFallback() {
+  return (
+    <div className="container-x pt-10">
+      <div className="h-64 animate-pulse rounded-3xl bg-line/40" />
+    </div>
+  )
+}
+
 export default function App() {
   const [loc, setLoc] = useState(readLocation)
   const [retreats, setRetreats] = useState([])
   const [source, setSource] = useState(null)
   const [loading, setLoading] = useState(true)
   const hostDialogRef = useRef(null)
+  const quizDialogRef = useRef(null)
 
   const reloadRetreats = useCallback(() => {
     fetchRetreats().then(({ retreats: next, source: nextSource }) => {
@@ -79,11 +91,13 @@ export default function App() {
   }, [])
 
   const openHostDialog = useCallback(() => hostDialogRef.current?.showModal(), [])
+  const openQuizDialog = useCallback(() => quizDialogRef.current?.showModal(), [])
 
   // Sayfa başlığı
   useEffect(() => {
     const base = 'Ferahla.'
     if (loc.path === '/inzivalar') document.title = `İnzivaları Keşfet | ${base}`
+    else if (loc.path === '/takvim') document.title = `2027 İnziva Takvimi | ${base}`
     else if (loc.path === '/admin') document.title = `Yönetim Paneli | ${base}`
     else if (LEGAL_ROUTES[loc.path]) document.title = `${LEGAL_ROUTES[loc.path].title} | ${base}`
     else if (loc.path.startsWith('/inziva/')) {
@@ -93,14 +107,17 @@ export default function App() {
   }, [loc.path, retreats])
 
   let page
-  if (loc.path === '/') page = <Home retreats={retreats} loading={loading} onApply={openHostDialog} />
-  else if (loc.path === '/inzivalar')
+  if (loc.path === '/') {
+    page = <Home retreats={retreats} loading={loading} onApply={openHostDialog} onOpenQuiz={openQuizDialog} />
+  } else if (loc.path === '/inzivalar') {
     page = <Explore retreats={retreats} loading={loading} search={loc.search} />
-  else if (loc.path === '/admin')
+  } else if (loc.path === '/takvim') {
+    page = <Calendar retreats={retreats} loading={loading} />
+  } else if (loc.path === '/admin') {
     page = <Admin onDataChanged={reloadRetreats} />
-  else if (LEGAL_ROUTES[loc.path])
+  } else if (LEGAL_ROUTES[loc.path]) {
     page = <Legal slug={LEGAL_ROUTES[loc.path].slug} />
-  else if (loc.path.startsWith('/egitmen/')) {
+  } else if (loc.path.startsWith('/egitmen/')) {
     const slug = decodeURIComponent(loc.path.split('/')[2] || '')
     page = <HostProfile slug={slug} retreats={retreats} loading={loading} />
   } else if (loc.path.startsWith('/inziva/')) {
@@ -116,7 +133,9 @@ export default function App() {
         onPublished={reloadRetreats}
       />
     )
-  } else page = <NotFound />
+  } else {
+    page = <NotFound />
+  }
 
   return (
     <RouterContext.Provider value={{ ...loc, navigate }}>
@@ -126,10 +145,11 @@ export default function App() {
         </a>
         <Header onApply={openHostDialog} />
         <main id="main" className="min-h-[70vh] pt-16">
-          {page}
+          <Suspense fallback={<PageFallback />}>{page}</Suspense>
         </main>
         <Footer onApply={openHostDialog} source={source} />
         <HostApplicationDialog ref={hostDialogRef} />
+        <RetreatQuizDialog ref={quizDialogRef} retreats={retreats} />
       </FavoritesProvider>
     </RouterContext.Provider>
   )

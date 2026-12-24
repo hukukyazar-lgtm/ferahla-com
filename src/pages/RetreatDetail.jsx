@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, CalendarDays, Clock, MapPin, Star, Users, Check, X, ChevronDown, ChevronLeft, ChevronRight,
   Minus, Plus, BedDouble, BedSingle, Utensils, LoaderCircle, CircleCheck, ShieldCheck, BadgeCheck,
-  Heart, MessageCircle, Compass, Sparkles, Images,
+  Heart, MessageCircle, Compass, Sparkles, Images, Share2,
 } from 'lucide-react'
 import { Link } from '../lib/router'
 import { createBooking, fetchRetreatPreview, fetchReviewsByRetreat } from '../lib/api'
@@ -374,6 +374,7 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
   const [draftRetreat, setDraftRetreat] = useState(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [reviews, setReviews] = useState([])
+  const [shareCopied, setShareCopied] = useState(false)
 
   useEffect(() => {
     if (publishedRetreat || !previewToken || !slug) return
@@ -432,22 +433,48 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
 
   const fav = isFavorite(r.slug)
 
+  const handleShare = async () => {
+    const shareUrl = window.location.href.split('?')[0]
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: r.title, text: `Bu inzivaya birlikte gidelim mi? ${r.title}`, url: shareUrl })
+        return
+      } catch {
+        // Kullanıcı iptal ettiyse panoya kopyalamaya düşme
+      }
+    }
+    await navigator.clipboard?.writeText(shareUrl)
+    setShareCopied(true)
+    setTimeout(() => setShareCopied(false), 2000)
+  }
+
   return (
     <article className="pb-24 lg:pb-0">
       {previewToken && <DraftPreviewBanner retreat={r} token={previewToken} onPublished={onPublished} />}
-      <div className="container-x flex items-center justify-between gap-4 pt-6">
+      <div className="container-x flex flex-wrap items-center justify-between gap-3 pt-6">
         <Link to="/inzivalar" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-brand">
           <ArrowLeft className="size-4" aria-hidden="true" /> Tüm inzivalar
         </Link>
-        <button
-          type="button"
-          onClick={() => toggleFavorite(r.slug)}
-          aria-pressed={fav}
-          className={`btn ${fav ? 'bg-accent-soft text-accent border border-accent/30' : 'btn-outline'}`}
-        >
-          <Heart className={`size-4 ${fav ? 'fill-current' : ''}`} aria-hidden="true" />
-          {fav ? 'Favorilerde' : 'Favorilere Ekle'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            id="share-retreat-btn"
+            onClick={handleShare}
+            className="btn btn-outline"
+          >
+            {shareCopied ? <Check className="size-4 text-brand" aria-hidden="true" /> : <Share2 className="size-4" aria-hidden="true" />}
+            {shareCopied ? 'Link Kopyalandı' : 'Arkadaşına Gönder'}
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleFavorite(r.slug)}
+            aria-pressed={fav}
+            className={`btn ${fav ? 'bg-accent-soft text-accent border border-accent/30' : 'btn-outline'}`}
+          >
+            <Heart className={`size-4 ${fav ? 'fill-current' : ''}`} aria-hidden="true" />
+            {fav ? 'Favorilerde' : 'Favorilere Ekle'}
+          </button>
+        </div>
       </div>
 
       {/* Çoklu Fotoğraf Galerisi */}

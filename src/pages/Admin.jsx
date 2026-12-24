@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import {
-  fetchAdminDashboard, saveRetreat, deleteRetreat,
+  fetchAdminDashboard, saveRetreat, deleteRetreat, saveHost, deleteHost,
   updateBookingStatus, updateApplicationStatus, uploadRetreatImage,
   updateReviewPublished, deleteReview,
 } from '../lib/api'
@@ -381,14 +381,152 @@ function RetreatEditor({ initial, hosts, onSave, onCancel }) {
   )
 }
 
+const EMPTY_HOST = {
+  id: null,
+  name: '',
+  slug: '',
+  title: '',
+  city: '',
+  years_experience: 5,
+  avatar_url: '',
+  bio: '',
+  specialties_text: 'Hatha Yoga\nMeditasyon',
+  certifications_text: 'RYT 200 Yoga Alliance',
+}
+
+function HostEditor({ initial, onSave, onCancel }) {
+  const [form, setForm] = useState(() =>
+    initial
+      ? {
+          ...EMPTY_HOST,
+          ...initial,
+          years_experience: initial.years_experience ?? 5,
+          specialties_text: (initial.specialties || []).join('\n'),
+          certifications_text: (initial.certifications || []).join('\n'),
+        }
+      : { ...EMPTY_HOST },
+  )
+  const [uploading, setUploading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const set = (k, v) => setForm((s) => ({ ...s, [k]: v }))
+
+  async function onFileChange(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+    setError('')
+    const res = await uploadRetreatImage(file)
+    setUploading(false)
+    if (res.ok) set('avatar_url', res.url)
+    else setError(`Fotoğraf yüklenemedi: ${res.error}`)
+  }
+
+  async function submit(e) {
+    e.preventDefault()
+    setSaving(true)
+    setError('')
+    const payload = {
+      ...(form.id ? { id: form.id } : {}),
+      name: form.name.trim(),
+      slug: (form.slug || slugify(form.name)).trim(),
+      title: form.title.trim() || null,
+      city: form.city.trim() || null,
+      years_experience: Number(form.years_experience) || null,
+      avatar_url: form.avatar_url.trim() || null,
+      bio: form.bio.trim() || null,
+      specialties: form.specialties_text.split('\n').map((s) => s.trim()).filter(Boolean),
+      certifications: form.certifications_text.split('\n').map((s) => s.trim()).filter(Boolean),
+    }
+    const res = await saveHost(payload)
+    setSaving(false)
+    if (res.ok) onSave()
+    else setError(`Kaydedilemedi: ${res.error}`)
+  }
+
+  return (
+    <form onSubmit={submit} className="card space-y-4 p-5 sm:p-6">
+      <div className="flex items-center justify-between border-b border-line pb-4">
+        <h2 className="text-lg font-semibold">{form.id ? 'Eğitmeni Düzenle' : 'Yeni Eğitmen / Okul Ekle'}</h2>
+        <button type="button" onClick={onCancel} className="btn btn-ghost px-2" aria-label="Kapat">
+          <X className="size-5" />
+        </button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="field-label">Ad Soyad / Okul Adı</label>
+          <input
+            required
+            className="field"
+            value={form.name}
+            onChange={(e) => {
+              const name = e.target.value
+              setForm((s) => ({ ...s, name, slug: s.id ? s.slug : slugify(name) }))
+            }}
+            placeholder="ör. Zeynep Aydın"
+          />
+        </div>
+        <div>
+          <label className="field-label">Profil Kısa Adı (slug)</label>
+          <input required className="field" value={form.slug} onChange={(e) => set('slug', slugify(e.target.value))} />
+        </div>
+        <div>
+          <label className="field-label">Unvan</label>
+          <input className="field" value={form.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="ör. E-RYT 500 Yoga Eğitmeni" />
+        </div>
+        <div>
+          <label className="field-label">Şehir / Bölge</label>
+          <input className="field" value={form.city || ''} onChange={(e) => set('city', e.target.value)} placeholder="ör. İzmir / Kazdağları" />
+        </div>
+        <div>
+          <label className="field-label">Deneyim (Yıl)</label>
+          <input type="number" min={0} max={60} className="field" value={form.years_experience} onChange={(e) => set('years_experience', e.target.value)} />
+        </div>
+        <div>
+          <label className="field-label">Profil Fotoğrafı</label>
+          <div className="flex gap-2">
+            <input className="field flex-1" value={form.avatar_url || ''} onChange={(e) => set('avatar_url', e.target.value)} placeholder="https://..." />
+            <label className="btn btn-outline shrink-0 px-3">
+              {uploading ? <LoaderCircle className="size-4 animate-spin" /> : <Upload className="size-4" />}
+              <input type="file" accept="image/*" onChange={onFileChange} className="sr-only" disabled={uploading} />
+            </label>
+          </div>
+        </div>
+        <div className="sm:col-span-2">
+          <label className="field-label">Biyografi</label>
+          <textarea rows={3} className="field" value={form.bio || ''} onChange={(e) => set('bio', e.target.value)} />
+        </div>
+        <div>
+          <label className="field-label">Uzmanlıklar (her satıra 1 madde)</label>
+          <textarea rows={3} className="field" value={form.specialties_text} onChange={(e) => set('specialties_text', e.target.value)} />
+        </div>
+        <div>
+          <label className="field-label">Sertifikalar (her satıra 1 madde)</label>
+          <textarea rows={3} className="field" value={form.certifications_text} onChange={(e) => set('certifications_text', e.target.value)} />
+        </div>
+      </div>
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" onClick={onCancel} className="btn btn-outline">Vazgeç</button>
+        <button type="submit" className="btn btn-primary" disabled={saving || uploading}>
+          {saving && <LoaderCircle className="size-4 animate-spin" />}
+          Kaydet
+        </button>
+      </div>
+    </form>
+  )
+}
+
 export default function Admin({ onDataChanged }) {
   const [session, setSession] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
-  const [tab, setTab] = useState('retreats') // retreats | bookings | applications | reviews | newsletter
+  const [tab, setTab] = useState('retreats') // retreats | hosts | bookings | applications | reviews | newsletter
   const [data, setData] = useState({ retreats: [], hosts: [], bookings: [], applications: [], subscribers: [], reviews: [] })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(null) // null | 'new' | retreatObj
+  const [editingHost, setEditingHost] = useState(null) // null | 'new' | hostObj
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -476,6 +614,7 @@ export default function Admin({ onDataChanged }) {
 
   const TABS = [
     { id: 'retreats', label: `İnzivalar (${data.retreats.length})` },
+    { id: 'hosts', label: `Eğitmenler (${data.hosts.length})` },
     { id: 'bookings', label: `Rezervasyonlar (${data.bookings.length})` },
     { id: 'applications', label: `Başvurular (${data.applications.length})` },
     { id: 'reviews', label: `Yorumlar (${data.reviews.length})` },
@@ -511,6 +650,7 @@ export default function Admin({ onDataChanged }) {
             onClick={() => {
               setTab(t.id)
               setEditing(null)
+              setEditingHost(null)
             }}
             className={`btn shrink-0 ${tab === t.id ? 'btn-primary' : 'btn-outline'}`}
           >
@@ -590,6 +730,64 @@ export default function Admin({ onDataChanged }) {
                         <Pencil className="size-3.5" /> Düzenle
                       </button>
                       <button type="button" onClick={() => removeRetreat(r)} className="btn btn-ghost px-2.5 py-1.5 text-red-700" aria-label="Sil">
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {/* EĞİTMENLER */}
+      {tab === 'hosts' && (
+        <section className="mt-6 space-y-4">
+          {editingHost ? (
+            <HostEditor
+              initial={editingHost === 'new' ? null : editingHost}
+              onSave={() => {
+                setEditingHost(null)
+                afterChange()
+              }}
+              onCancel={() => setEditingHost(null)}
+            />
+          ) : (
+            <>
+              <div className="flex justify-end">
+                <button type="button" onClick={() => setEditingHost('new')} className="btn btn-primary">
+                  <Plus className="size-4" /> Yeni Eğitmen Ekle
+                </button>
+              </div>
+              <div className="grid gap-4">
+                {data.hosts.map((h) => (
+                  <div key={h.id} className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+                    {h.avatar_url ? (
+                      <img src={assetUrl(h.avatar_url)} alt={h.name} className="size-16 shrink-0 rounded-full object-cover" />
+                    ) : (
+                      <span className="inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-lg font-bold text-brand">
+                        {h.name.slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-base font-semibold">{h.name}</h2>
+                      <p className="text-xs text-muted">{h.title}{h.city ? ` · ${h.city}` : ''}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => setEditingHost(h)} className="btn btn-outline px-3 py-1.5 text-xs">
+                        <Pencil className="size-3.5" /> Düzenle
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!window.confirm(`"${h.name}" eğitmenini silmek istediğine emin misin?`)) return
+                          await deleteHost(h.id)
+                          afterChange()
+                        }}
+                        className="btn btn-ghost px-2.5 py-1.5 text-red-700"
+                        aria-label="Sil"
+                      >
                         <Trash2 className="size-4" />
                       </button>
                     </div>
