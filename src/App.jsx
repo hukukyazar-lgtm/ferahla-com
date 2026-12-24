@@ -13,6 +13,8 @@ const Explore = lazy(() => import('./pages/Explore'))
 const Calendar = lazy(() => import('./pages/Calendar'))
 const RetreatDetail = lazy(() => import('./pages/RetreatDetail'))
 const HostProfile = lazy(() => import('./pages/HostProfile'))
+const Guides = lazy(() => import('./pages/Guides'))
+const BecomeHost = lazy(() => import('./pages/BecomeHost'))
 const Legal = lazy(() => import('./pages/Legal'))
 const Admin = lazy(() => import('./pages/Admin'))
 const NotFound = lazy(() => import('./pages/NotFound'))
@@ -98,6 +100,8 @@ export default function App() {
     const base = 'Ferahla.'
     if (loc.path === '/inzivalar') document.title = `İnzivaları Keşfet | ${base}`
     else if (loc.path === '/takvim') document.title = `2027 İnziva Takvimi | ${base}`
+    else if (loc.path === '/rehber') document.title = `İnziva & Wellness Rehberi | ${base}`
+    else if (loc.path === '/egitmen-ol') document.title = `Eğitmen & Tesis Ol | ${base}`
     else if (loc.path === '/admin') document.title = `Yönetim Paneli | ${base}`
     else if (LEGAL_ROUTES[loc.path]) document.title = `${LEGAL_ROUTES[loc.path].title} | ${base}`
     else if (loc.path.startsWith('/inziva/')) {
@@ -113,6 +117,13 @@ export default function App() {
     page = <Explore retreats={retreats} loading={loading} search={loc.search} />
   } else if (loc.path === '/takvim') {
     page = <Calendar retreats={retreats} loading={loading} />
+  } else if (loc.path === '/rehber') {
+    page = <Guides retreats={retreats} />
+  } else if (loc.path.startsWith('/rehber/')) {
+    const slug = decodeURIComponent(loc.path.split('/')[2] || '')
+    page = <Guides slug={slug} retreats={retreats} />
+  } else if (loc.path === '/egitmen-ol') {
+    page = <BecomeHost onApply={openHostDialog} />
   } else if (loc.path === '/admin') {
     page = <Admin onDataChanged={reloadRetreats} />
   } else if (LEGAL_ROUTES[loc.path]) {

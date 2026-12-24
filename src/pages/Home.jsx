@@ -283,9 +283,14 @@ export default function Home({ retreats, loading, onApply, onOpenQuiz }) {
               <li>✓ Doğrulanmış eğitmen rozeti</li>
               <li>✓ Türkiye geneli pazarlama desteği</li>
             </ul>
-            <button type="button" id="host-band-apply" onClick={onApply} className="btn mt-8 w-fit bg-white text-brand hover:bg-page">
-              Hemen Başvur <ArrowRight className="size-4" aria-hidden="true" />
-            </button>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button type="button" id="host-band-apply" onClick={onApply} className="btn bg-white text-brand hover:bg-page">
+                Hemen Başvur <ArrowRight className="size-4" aria-hidden="true" />
+              </button>
+              <Link to="/egitmen-ol" className="btn border border-white/35 text-white hover:bg-white/10">
+                Detaylı Bilgi
+              </Link>
+            </div>
           </div>
           <div className="relative min-h-64">
             <img src={assetUrl('/images/host_invite.webp')} alt="Doğada yoga eğitmeni" loading="lazy" className="absolute inset-0 size-full object-cover" />
