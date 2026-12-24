@@ -371,25 +371,31 @@ function BookingBox({ retreat: r, source }) {
 
 export default function RetreatDetail({ slug, retreat: publishedRetreat, previewToken, loading, source, onPublished }) {
   const { isFavorite, toggleFavorite } = useFavorites()
-  const [draftRetreat, setDraftRetreat] = useState(null)
-  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewState, setPreviewState] = useState({ key: null, data: null })
   const [reviews, setReviews] = useState([])
   const [shareCopied, setShareCopied] = useState(false)
 
+  const previewKey = !publishedRetreat && previewToken && slug ? `${slug}:${previewToken}` : null
+
   useEffect(() => {
-    if (publishedRetreat || !previewToken || !slug) return
+    if (!previewKey) return
     let alive = true
-    const t = setTimeout(() => setPreviewLoading(true), 0)
-    fetchRetreatPreview(slug, previewToken).then((res) => {
-      if (!alive) return
-      setDraftRetreat(res)
-      setPreviewLoading(false)
-    })
+    fetchRetreatPreview(slug, previewToken)
+      .then((res) => {
+        if (!alive) return
+        setPreviewState({ key: previewKey, data: res || null })
+      })
+      .catch(() => {
+        if (!alive) return
+        setPreviewState({ key: previewKey, data: null })
+      })
     return () => {
       alive = false
-      clearTimeout(t)
     }
-  }, [publishedRetreat, previewToken, slug])
+  }, [previewKey, previewToken, slug])
+
+  const draftRetreat = previewKey && previewState.key === previewKey ? previewState.data : null
+  const previewLoading = Boolean(previewKey && previewState.key !== previewKey)
 
   const r = publishedRetreat || draftRetreat
   const effectiveSource = publishedRetreat ? source : draftRetreat ? 'supabase' : source
