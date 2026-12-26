@@ -17,7 +17,7 @@ const DOCS = {
       },
       {
         heading: '3. Resmî İletişim Kanalları',
-        body: 'Telefon: +90 216 335 21 93 · +90 216 335 21 98 | E-posta: merhaba@ferahla.com | Kurumsal Web: https://eva.ist',
+        body: 'Telefon: +90 216 335 21 93 · +90 216 335 21 98 | E-posta: e.asena@ferahla.com | Kurumsal Web: https://eva.ist',
       },
       {
         heading: '4. Platform Hakkında',
@@ -44,7 +44,7 @@ const DOCS = {
       },
       {
         heading: '4. Haklarınız',
-        body: 'KVKK’nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini talep etme hakkına sahipsiniz. Taleplerinizi merhaba@ferahla.com adresine veya Koşuyolu Mah. İsmail Paşa Sok. No: 76 Kadıköy / İstanbul adresimize iletebilirsiniz.',
+        body: 'KVKK’nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini talep etme hakkına sahipsiniz. Taleplerinizi e.asena@ferahla.com adresine veya Koşuyolu Mah. İsmail Paşa Sok. No: 76 Kadıköy / İstanbul adresimize iletebilirsiniz.',
       },
     ],
   },

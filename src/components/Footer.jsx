@@ -51,7 +51,7 @@ export default function Footer({ onApply }) {
           <ul className="mt-3 space-y-2 text-sm text-muted">
             <li className="flex items-center gap-2">
               <Mail className="size-4 shrink-0 text-brand" />
-              <a href="mailto:merhaba@ferahla.com" className="hover:text-brand">merhaba@ferahla.com</a>
+              <a href="mailto:e.asena@ferahla.com" className="hover:text-brand">e.asena@ferahla.com</a>
             </li>
             <li className="flex items-center gap-2">
               <Phone className="size-4 shrink-0 text-brand" />

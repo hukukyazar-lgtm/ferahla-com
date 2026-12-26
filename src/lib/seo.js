@@ -44,7 +44,7 @@ export function buildHomeJsonLd() {
         '@type': 'Organization',
         name: 'Ferahla.',
         url: origin,
-        email: 'merhaba@ferahla.com',
+        email: 'e.asena@ferahla.com',
         telephone: '+90-216-335-21-93',
         address: {
           '@type': 'PostalAddress',
