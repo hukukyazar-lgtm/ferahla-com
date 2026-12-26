@@ -86,7 +86,7 @@ function PhotoGallery({ images, title, theme }) {
           type="button"
           onClick={() => openAt(0)}
           className={`group relative aspect-[16/9] overflow-hidden rounded-3xl bg-line text-left cursor-pointer ${
-            list.length > 1 ? 'md:col-span-2 md:aspect-[16/10]' : 'md:col-span-3 sm:aspect-[21/9]'
+            list.length > 1 ? 'md:col-span-2 md:aspect-[16/10]' : 'md:col-span-3 md:max-h-[540px]'
           }`}
           aria-label="Fotoğraf galerisini aç"
         >
@@ -496,7 +496,7 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
             <h1 className="mt-2 text-3xl font-bold leading-tight sm:text-4xl">{r.title}</h1>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="chip"><CalendarDays className="size-3.5" aria-hidden="true" />{formatDateRange(r.start_date, r.duration_days)}</span>
-              <span className="chip"><Clock className="size-3.5" aria-hidden="true" />{nightsLabel(r.duration_days)}</span>
+              <span className="chip"><Clock className="size-3.5" aria-hidden="true" />{r.region === 'Online' ? `${r.duration_days} gün · Online` : nightsLabel(r.duration_days)}</span>
               <span className="chip"><Users className="size-3.5" aria-hidden="true" />En fazla {r.capacity} kişi</span>
               {r.rating && (
                 <span className="chip"><Star className="size-3.5 fill-accent text-accent" aria-hidden="true" />{r.rating.toFixed(1)} ({r.review_count} yorum)</span>
