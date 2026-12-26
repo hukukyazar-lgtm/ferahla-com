@@ -45,7 +45,21 @@ export function buildHomeJsonLd() {
         name: 'Ferahla.',
         url: origin,
         email: 'merhaba@ferahla.com',
-        description: 'Türkiye’nin wellness, yoga kampı, nefes/detoks ve longevity inziva pazaryeri.',
+        telephone: '+90-216-335-21-93',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: 'Koşuyolu Mah. İsmail Paşa Sok. No: 76',
+          addressLocality: 'Kadıköy',
+          addressRegion: 'İstanbul',
+          addressCountry: 'TR',
+        },
+        parentOrganization: {
+          '@type': 'Organization',
+          name: 'eva',
+          url: 'https://eva.ist',
+          telephone: '+90-216-335-21-93',
+        },
+        description: 'Türkiye’nin wellness, yoga kampı, nefes/detoks ve longevity inziva pazaryeri. Bir eva (eva.ist) kuruluşudur.',
       },
       {
         '@type': 'WebSite',

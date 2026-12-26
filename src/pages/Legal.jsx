@@ -2,6 +2,29 @@ import { ArrowLeft } from 'lucide-react'
 import { Link } from '../lib/router'
 
 const DOCS = {
+  kunye: {
+    eyebrow: 'Kurumsal Künye & Sahiplik',
+    title: 'Ferahla.com Künye ve Sahiplik Bilgileri',
+    updated: 'Aralık 2026',
+    sections: [
+      {
+        heading: '1. Platform Sahibi ve İşletmecisi',
+        body: 'Ferahla.com alan adı ve markası, fikri mülkiyet, projelendirme, dijital marka yönetimi ve danışmanlık alanlarında faaliyet gösteren eva (https://eva.ist) bünyesinde geliştirilmiş olup tüm hakları eva’ya aittir.',
+      },
+      {
+        heading: '2. Merkez Adres',
+        body: 'Koşuyolu Mah. İsmail Paşa Sok. No: 76, Kadıköy / İstanbul, Türkiye',
+      },
+      {
+        heading: '3. Resmî İletişim Kanalları',
+        body: 'Telefon: +90 216 335 21 93 · +90 216 335 21 98 | E-posta: merhaba@ferahla.com | Kurumsal Web: https://eva.ist',
+      },
+      {
+        heading: '4. Platform Hakkında',
+        body: 'Ferahla.com; Türkiye genelindeki seçkin yoga kampları, nefes/detoks programları, sessizlik inzivaları ve longevity buluşmalarını katılımcılarla buluşturan doğrulanmış bir keşif ve ön rezervasyon pazaryeridir.',
+      },
+    ],
+  },
   kvkk: {
     eyebrow: '6698 Sayılı KVKK',
     title: 'KVKK Aydınlatma Metni',
@@ -9,7 +32,7 @@ const DOCS = {
     sections: [
       {
         heading: '1. Veri Sorumlusu',
-        body: 'Ferahla.com olarak 6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) kapsamında kişisel verilerinizin güvenliğine önem veriyoruz. Bu metin, sitemiz üzerinden iletilen ön rezervasyon, eğitmen/tesis başvurusu ve bülten kayıtlarında işlenen veriler hakkında sizi bilgilendirmek için hazırlanmıştır.',
+        body: '6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca veri sorumlusu, Ferahla.com platformunun sahibi ve işletmecisi olan eva (eva.ist — Koşuyolu Mah. İsmail Paşa Sok. No: 76, Kadıköy / İstanbul, Tel: +90 216 335 21 93) kuruluşudur. Bu metin, sitemiz üzerinden iletilen ön rezervasyon, eğitmen/tesis başvurusu ve bülten kayıtlarında işlenen veriler hakkında sizi bilgilendirmek için hazırlanmıştır.',
       },
       {
         heading: '2. İşlenen Kişisel Veriler ve Amaçları',
@@ -21,7 +44,7 @@ const DOCS = {
       },
       {
         heading: '4. Haklarınız',
-        body: 'KVKK’nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini talep etme hakkına sahipsiniz. Taleplerinizi merhaba@ferahla.com adresine iletebilirsiniz.',
+        body: 'KVKK’nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini talep etme hakkına sahipsiniz. Taleplerinizi merhaba@ferahla.com adresine veya Koşuyolu Mah. İsmail Paşa Sok. No: 76 Kadıköy / İstanbul adresimize iletebilirsiniz.',
       },
     ],
   },
@@ -31,8 +54,8 @@ const DOCS = {
     updated: 'Aralık 2026',
     sections: [
       {
-        heading: '1. Platformun Rolü',
-        body: 'Ferahla.com, Türkiye’deki bağımsız wellness eğitmenleri, yoga stüdyoları ve butik inziva tesislerini katılımcılarla buluşturan bir keşif ve ön rezervasyon pazaryeridir.',
+        heading: '1. Platformun Rolü ve Sahibi',
+        body: 'Ferahla.com, eva (eva.ist — Koşuyolu Mah. İsmail Paşa Sok. No: 76, Kadıköy / İstanbul) tarafından işletilen ve Türkiye’deki bağımsız wellness eğitmenleri, yoga stüdyoları ve butik inziva tesislerini katılımcılarla buluşturan bir keşif ve ön rezervasyon pazaryeridir.',
       },
       {
         heading: '2. Ön Rezervasyon Süreci',

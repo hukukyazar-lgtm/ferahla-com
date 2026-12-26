@@ -26,6 +26,7 @@ const readLocation = () => ({
 })
 
 const LEGAL_ROUTES = {
+  '/kunye': { slug: 'kunye', title: 'Künye ve Sahiplik Bilgileri' },
   '/kvkk': { slug: 'kvkk', title: 'KVKK Aydınlatma Metni' },
   '/kullanim-kosullari': { slug: 'kullanim', title: 'Kullanım Koşulları' },
   '/iptal-iade': { slug: 'iptal', title: 'İptal ve İade Politikası' },
