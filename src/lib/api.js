@@ -101,6 +101,11 @@ export async function fetchRetreatPreview(slug, token) {
   return normalize(data)
 }
 
+function notifyAdmin(type, data) {
+  if (!isSupabaseConfigured || !supabase) return
+  supabase.functions.invoke('notify-admin', { body: { type, data } }).catch(() => {})
+}
+
 /** Eğitmenin taslak önizleme sayfasından "Onayla & Yayınla" veya "Düzenleme İste" göndermesini sağlar. */
 export async function submitPreviewFeedback({ slug, token, action, note, contact }) {
   if (!isSupabaseConfigured) return { ok: false, error: 'Supabase bağlı değil.' }
@@ -112,6 +117,7 @@ export async function submitPreviewFeedback({ slug, token, action, note, contact
     p_contact: contact || null,
   })
   if (error) return { ok: false, error: error.message }
+  if (data?.ok) notifyAdmin('preview_feedback', { slug, action, note, contact })
   return data || { ok: false, error: 'Bilinmeyen hata.' }
 }
 
@@ -149,6 +155,7 @@ export async function createBooking(payload) {
   }
   const { error } = await supabase.from('bookings').insert({ ...payload, status: 'pending' })
   if (error) return { ok: false, error: error.message }
+  notifyAdmin('booking', payload)
   return { ok: true }
 }
 
@@ -160,6 +167,7 @@ export async function createHostApplication(payload) {
   }
   const { error } = await supabase.from('host_applications').insert({ ...payload, status: 'new' })
   if (error) return { ok: false, error: error.message }
+  notifyAdmin('host_application', payload)
   return { ok: true }
 }
 
