@@ -1,10 +1,12 @@
-const GA_ID = import.meta.env.VITE_GA_MEASUREMENT_ID || ''
+const GA_ID = import.meta.env.VITE_GA_MEASUREMENT_ID || 'GTM-N6FPJVWC'
 
 let initialized = false
 
 export function initAnalytics() {
   if (initialized || !GA_ID || typeof window === 'undefined') return
   initialized = true
+
+  if (document.querySelector('script[src*="googletagmanager.com/gtag/js"]')) return
 
   window.dataLayer = window.dataLayer || []
   window.gtag = function gtag() {
