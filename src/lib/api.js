@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from './supabaseClient'
 import { FALLBACK_RETREATS } from '../data/fallbackRetreats'
 import { assetUrl } from './basePath'
+import { trackEvent } from './analytics'
 
 const DEFAULT_EXCLUDES = ['Ulaşım / uçak bileti', 'Kişisel harcamalar', 'Seyahat sağlık sigortası']
 
@@ -102,6 +103,18 @@ export async function fetchRetreatPreview(slug, token) {
 }
 
 function notifyAdmin(type, data) {
+  if (type === 'booking') {
+    trackEvent('generate_lead', {
+      event_category: 'booking',
+      retreat_slug: data.retreat_slug,
+      value: Number(data.total_price) || 0,
+      currency: 'TRY',
+    })
+  } else if (type === 'host_application') {
+    trackEvent('host_application', { region: data.region || data.city || '' })
+  } else if (type === 'preview_feedback') {
+    trackEvent('preview_feedback', { slug: data.slug, action: data.action })
+  }
   if (!isSupabaseConfigured || !supabase) return
   supabase.functions.invoke('notify-admin', { body: { type, data } }).catch(() => {})
 }

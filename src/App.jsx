@@ -8,6 +8,7 @@ import { fetchRetreats } from './lib/api'
 import { RouterContext } from './lib/routerContext'
 import { FavoritesProvider } from './lib/favorites'
 import { stripBase, withBase } from './lib/basePath'
+import { initAnalytics, trackPageView } from './lib/analytics'
 
 const Explore = lazy(() => import('./pages/Explore'))
 const Calendar = lazy(() => import('./pages/Calendar'))
@@ -109,7 +110,9 @@ export default function App() {
       const r = retreats.find((x) => x.slug === loc.path.split('/')[2])
       document.title = r ? `${r.title} | ${base}` : `İnziva | ${base}`
     } else document.title = `${base} | Türkiye'nin Wellness & İnziva Pazaryeri`
-  }, [loc.path, retreats])
+    initAnalytics()
+    trackPageView(`${loc.path}${loc.search || ''}`, document.title)
+  }, [loc.path, loc.search, retreats])
 
   let page
   if (loc.path === '/') {
