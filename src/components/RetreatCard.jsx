@@ -1,10 +1,13 @@
 import { CalendarDays, MapPin, Star, Clock, Heart } from 'lucide-react'
 import { Link } from '../lib/router'
-import { formatDateRange, formatTL } from '../lib/format'
+import { daysOnlyLabel, formatDateRange, formatTL } from '../lib/format'
 import { useFavorites } from '../lib/favoritesContext'
+import { useI18n } from '../i18n/i18nContextObj'
 
-export default function RetreatCard({ retreat: r, priority = false }) {
+export default function RetreatCard({ retreat, priority = false }) {
   const { isFavorite, toggleFavorite } = useFavorites()
+  const { lang, t, tTheme, tRegion, tRetreat } = useI18n()
+  const r = tRetreat(retreat)
   const fav = isFavorite(r.slug)
   const low = r.spots_left > 0 && r.spots_left <= 5
 
@@ -13,7 +16,7 @@ export default function RetreatCard({ retreat: r, priority = false }) {
       <div className="relative aspect-[4/3] overflow-hidden bg-line">
         <img
           src={r.cover_url}
-          alt={r.title}
+          alt={r.displayTitle}
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
           width="800"
@@ -21,12 +24,12 @@ export default function RetreatCard({ retreat: r, priority = false }) {
           className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
         <span className="absolute left-3 top-3 rounded-full bg-card/95 px-3 py-1 text-xs font-semibold text-brand shadow-sm backdrop-blur">
-          {r.theme}
+          {tTheme(r.theme)}
         </span>
         <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
           {low && (
             <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white shadow-sm">
-              Son {r.spots_left} yer
+              {t.card.lastSpots(r.spots_left)}
             </span>
           )}
           <button
@@ -37,7 +40,7 @@ export default function RetreatCard({ retreat: r, priority = false }) {
               toggleFavorite(r.slug)
             }}
             aria-pressed={fav}
-            aria-label={fav ? `${r.title} favorilerden çıkar` : `${r.title} favorilere ekle`}
+            aria-label={fav ? t.card.favRemove(r.displayTitle) : t.card.favAdd(r.displayTitle)}
             className={`inline-flex size-8 items-center justify-center rounded-full shadow-sm backdrop-blur transition-colors cursor-pointer ${
               fav ? 'bg-accent text-white' : 'bg-card/90 text-ink hover:bg-card hover:text-accent'
             }`}
@@ -50,7 +53,7 @@ export default function RetreatCard({ retreat: r, priority = false }) {
         <div className="flex items-center justify-between gap-2 text-xs text-muted">
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-3.5" aria-hidden="true" />
-            {r.region}
+            {tRegion(r.region)}
           </span>
           {r.rating && (
             <span className="inline-flex items-center gap-1 font-semibold text-ink">
@@ -62,26 +65,26 @@ export default function RetreatCard({ retreat: r, priority = false }) {
         </div>
         <h3 className="mt-2 text-lg font-semibold leading-snug">
           <Link to={`/inziva/${r.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none">
-            {r.title}
+            {r.displayTitle}
           </Link>
         </h3>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
           <span className="inline-flex items-center gap-1">
             <CalendarDays className="size-3.5" aria-hidden="true" />
-            {formatDateRange(r.start_date, r.duration_days)}
+            {formatDateRange(r.start_date, r.duration_days, lang)}
           </span>
           <span className="inline-flex items-center gap-1">
             <Clock className="size-3.5" aria-hidden="true" />
-            {r.duration_days} gün
+            {daysOnlyLabel(r.duration_days, lang)}
           </span>
         </div>
         <div className="mt-auto flex items-end justify-between pt-5">
           <p className="text-xs text-muted">
-            kişi başı
-            <span className="block text-xl font-bold text-ink">{formatTL(r.price_shared)}</span>
+            {t.card.perPerson}
+            <span className="block text-xl font-bold text-ink">{formatTL(r.price_shared, lang)}</span>
           </p>
           <span className="text-sm font-semibold text-brand transition-transform group-hover:translate-x-0.5">
-            İncele →
+            {t.card.inspect}
           </span>
         </div>
       </div>

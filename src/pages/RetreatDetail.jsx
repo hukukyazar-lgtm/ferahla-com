@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, CalendarDays, Clock, MapPin, Star, Users, Check, X, ChevronDown, ChevronLeft, ChevronRight,
   Minus, Plus, BedDouble, BedSingle, Utensils, LoaderCircle, CircleCheck, ShieldCheck, BadgeCheck,
-  Heart, MessageCircle, Compass, Sparkles, Images, Share2,
+  Heart, MessageCircle, Compass, Sparkles, Images, Share2, Monitor, Info,
 } from 'lucide-react'
 import { Link } from '../lib/router'
 import { createBooking, fetchRetreatPreview, fetchReviewsByRetreat } from '../lib/api'
@@ -12,29 +12,12 @@ import { useDialogLightDismiss } from '../lib/dialogFallback'
 import ReviewsSection from '../components/ReviewsSection'
 import DraftPreviewBanner from '../components/DraftPreviewBanner'
 import { buildRetreatJsonLd, setPageSeo } from '../lib/seo'
+import { useI18n } from '../i18n/i18nContextObj'
 
 const WHATSAPP_PHONE = (import.meta.env.VITE_WHATSAPP_PHONE || '908500000000').replace(/\D/g, '')
 
-const DEFAULT_FAQ = [
-  {
-    q: 'Tek başıma katılabilir miyim?',
-    a: 'Evet! Katılımcıların yaklaşık %70’i inzivalara tek başına geliyor. Hem paylaşımlı odada benzer ilgilere sahip bir oda arkadaşıyla eşleşebilir hem de tek kişilik oda seçebilirsin.',
-  },
-  {
-    q: 'Yoga veya meditasyon deneyimim yok, katılabilir miyim?',
-    a: 'Kesinlikle. Tüm pratikler yeni başlayanlara uygun alternatiflerle yönlendirilir; eğitmen grubun temposuna göre akışı uyarlar.',
-  },
-  {
-    q: 'Ön rezervasyon yaptığımda hemen ödeme alınır mı?',
-    a: 'Hayır. Ön rezervasyon tamamen ücretsizdir. Eğitmen veya tesis 48 saat içinde yerini onayladıktan sonra ödeme bilgileri sana iletilir.',
-  },
-  {
-    q: 'İptal ve iade koşulları nasıl?',
-    a: 'Ön rezervasyon aşamasında iptal ücretsizdir. Kesinleşmiş kayıtlarda başlangıçtan 14 günden fazla süre önce tam iade veya tarih değişikliği sunulur.',
-  },
-]
-
 function HostCard({ host }) {
+  const { t } = useI18n()
   if (!host) return null
   return (
     <section aria-labelledby="host-heading" className="card flex flex-col gap-4 p-6 sm:flex-row sm:items-start">
@@ -46,27 +29,28 @@ function HostCard({ host }) {
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="eyebrow">Eğitmenin</p>
+        <p className="eyebrow">{t.detail.hostEyebrow}</p>
         <h2 id="host-heading" className="mt-1 flex items-center gap-2 text-lg font-semibold">
           <Link to={`/egitmen/${host.slug}`} className="hover:text-brand">
             {host.name}
           </Link>
-          <BadgeCheck className="size-5 text-brand" aria-label="Doğrulanmış eğitmen" />
+          <BadgeCheck className="size-5 text-brand" aria-label={t.detail.verifiedHostAria} />
         </h2>
         <p className="text-sm font-medium text-muted">
           {host.title}
-          {host.years_experience ? ` · ${host.years_experience} yıl deneyim` : ''}
+          {host.years_experience ? ` · ${t.detail.yearsExp(host.years_experience)}` : ''}
         </p>
-        {host.bio && <p className="mt-3 text-sm leading-relaxed text-muted">{host.bio}</p>}
+        {host.bio && <p className="mt-3 text-sm leading-relaxed text-muted" lang="tr">{host.bio}</p>}
         <Link to={`/egitmen/${host.slug}`} id="host-profile-link" className="mt-3 inline-flex text-sm font-semibold text-brand hover:underline">
-          Eğitmen profilini ve tüm kamplarını gör →
+          {t.detail.hostProfileLink}
         </Link>
       </div>
     </section>
   )
 }
 
-function PhotoGallery({ images, title, theme }) {
+function PhotoGallery({ images, title }) {
+  const { t } = useI18n()
   const lightboxRef = useRef(null)
   const [activeIdx, setActiveIdx] = useState(0)
   useDialogLightDismiss(lightboxRef)
@@ -88,7 +72,7 @@ function PhotoGallery({ images, title, theme }) {
           className={`group relative aspect-[16/9] overflow-hidden rounded-3xl bg-line text-left cursor-pointer ${
             list.length > 1 ? 'md:col-span-2 md:aspect-[16/10]' : 'md:col-span-3 md:max-h-[540px]'
           }`}
-          aria-label="Fotoğraf galerisini aç"
+          aria-label={t.detail.openGalleryAria}
         >
           <img
             src={list[0]}
@@ -96,11 +80,10 @@ function PhotoGallery({ images, title, theme }) {
             fetchPriority="high"
             className="size-full object-cover transition-transform duration-700 group-hover:scale-103"
           />
-          <span className="absolute left-4 top-4 rounded-full bg-card/95 px-3 py-1 text-xs font-semibold text-brand">{theme}</span>
           {list.length > 1 && (
             <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur">
               <Images className="size-3.5" aria-hidden="true" />
-              {list.length} fotoğraf
+              {t.detail.photosCount(list.length)}
             </span>
           )}
         </button>
@@ -113,12 +96,12 @@ function PhotoGallery({ images, title, theme }) {
                 key={src + idx}
                 onClick={() => openAt(idx + 1)}
                 className="group relative aspect-[16/10] overflow-hidden rounded-2xl bg-line cursor-pointer md:aspect-auto md:h-full"
-                aria-label={`Galeri fotoğrafı ${idx + 2}`}
+                aria-label={`${title} - ${idx + 2}`}
               >
                 <img src={src} alt={`${title} - ${idx + 2}`} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 {idx === 1 && list.length > 3 && (
                   <span className="absolute inset-0 flex items-center justify-center bg-ink/45 text-sm font-semibold text-white">
-                    +{list.length - 3} fotoğraf daha
+                    {t.detail.morePhotos(list.length - 3)}
                   </span>
                 )}
               </button>
@@ -131,7 +114,7 @@ function PhotoGallery({ images, title, theme }) {
       <dialog
         ref={lightboxRef}
         id="gallery-lightbox"
-        aria-label={`${title} fotoğraf galerisi`}
+        aria-label={title}
         closedby="any"
         className="m-auto w-[min(100%-1.5rem,60rem)] max-h-[92dvh] overflow-hidden rounded-3xl border border-line bg-ink p-0 text-white shadow-lift"
       >
@@ -143,7 +126,7 @@ function PhotoGallery({ images, title, theme }) {
             type="button"
             onClick={() => lightboxRef.current?.close()}
             className="inline-flex size-8 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white cursor-pointer"
-            aria-label="Galeriyi kapat"
+            aria-label={t.detail.closeGalleryAria}
           >
             <X className="size-5" />
           </button>
@@ -157,7 +140,7 @@ function PhotoGallery({ images, title, theme }) {
               <button
                 type="button"
                 onClick={prev}
-                aria-label="Önceki fotoğraf"
+                aria-label={t.detail.prevPhotoAria}
                 className="absolute left-3 inline-flex size-10 items-center justify-center rounded-full bg-ink/70 text-white hover:bg-ink cursor-pointer"
               >
                 <ChevronLeft className="size-5" />
@@ -165,7 +148,7 @@ function PhotoGallery({ images, title, theme }) {
               <button
                 type="button"
                 onClick={next}
-                aria-label="Sonraki fotoğraf"
+                aria-label={t.detail.nextPhotoAria}
                 className="absolute right-3 inline-flex size-10 items-center justify-center rounded-full bg-ink/70 text-white hover:bg-ink cursor-pointer"
               >
                 <ChevronRight className="size-5" />
@@ -195,10 +178,14 @@ function PhotoGallery({ images, title, theme }) {
 }
 
 function BookingBox({ retreat: r, source }) {
+  const { lang, t, tAmenity } = useI18n()
+  const isOnline = r.region === 'Online'
   const rooms = [
-    r.room_types.includes('Paylaşımlı Oda') && { id: 'shared', label: 'Paylaşımlı Oda', price: r.price_shared, icon: BedDouble },
-    r.room_types.includes('Tek Kişilik Oda') && { id: 'single', label: 'Tek Kişilik Oda', price: r.price_single, icon: BedSingle },
+    r.room_types.includes('Paylaşımlı Oda') && { id: 'shared', label: t.detail.booking.roomShared, price: r.price_shared, icon: BedDouble },
+    r.room_types.includes('Tek Kişilik Oda') && { id: 'single', label: t.detail.booking.roomSingle, price: r.price_single, icon: BedSingle },
   ].filter(Boolean)
+  const participationFallback = rooms.length === 0 && r.room_types?.length > 0 ? tAmenity(r.room_types[0]) : null
+
   const [room, setRoom] = useState(rooms[0]?.id ?? 'shared')
   const maxGuests = Math.max(1, Math.min(6, r.spots_left || 6))
   const [guests, setGuests] = useState(1)
@@ -209,7 +196,7 @@ function BookingBox({ retreat: r, source }) {
   const total = unit * guests
 
   const whatsappText = encodeURIComponent(
-    `Merhaba Ferahla! "${r.title}" (${formatDateRange(r.start_date, r.duration_days)}) hakkında bilgi almak istiyorum.`,
+    t.detail.booking.whatsappText(r.displayTitle || r.title, formatDateRange(r.start_date, r.duration_days, lang)),
   )
   const whatsappHref = `https://wa.me/${WHATSAPP_PHONE}?text=${whatsappText}`
 
@@ -236,7 +223,7 @@ function BookingBox({ retreat: r, source }) {
     if (res.ok) setStatus('done')
     else {
       setStatus('error')
-      setError('Ön rezervasyonunuz iletilemedi. Lütfen bilgileri kontrol edip tekrar deneyin.')
+      setError(t.detail.booking.errorMsg)
     }
   }
 
@@ -244,16 +231,19 @@ function BookingBox({ retreat: r, source }) {
     return (
       <div className="card p-6 text-center" role="status">
         <CircleCheck className="mx-auto size-12 text-brand" aria-hidden="true" />
-        <h2 className="mt-4 text-lg font-semibold">Ön rezervasyonun alındı!</h2>
+        <h2 className="mt-4 text-lg font-semibold">{t.detail.booking.doneTitle}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          {r.host?.name ?? 'Eğitmen'} 48 saat içinde yerini onaylayacak. Ödeme bağlantısı ve detaylar e-postana gönderilecek.
+          {t.detail.booking.doneText(r.host?.name ?? t.detail.booking.doneHostFallback)}
         </p>
         <div className="mt-5 rounded-xl bg-page p-4 text-left text-sm">
-          <p className="flex justify-between"><span className="text-muted">Oda</span><span className="font-medium">{rooms.find((x) => x.id === room)?.label}</span></p>
-          <p className="mt-1 flex justify-between"><span className="text-muted">Kişi</span><span className="font-medium">{guests}</span></p>
-          <p className="mt-1 flex justify-between"><span className="text-muted">Tahmini toplam</span><span className="font-semibold">{formatTL(total)}</span></p>
+          <p className="flex justify-between gap-2">
+            <span className="text-muted">{isOnline || rooms.length === 0 ? t.detail.booking.doneParticipation : t.detail.booking.doneRoom}</span>
+            <span className="text-right font-medium">{rooms.find((x) => x.id === room)?.label || participationFallback || t.detail.onlineAccessLabel}</span>
+          </p>
+          <p className="mt-1 flex justify-between"><span className="text-muted">{t.detail.booking.doneGuests}</span><span className="font-medium">{guests}</span></p>
+          <p className="mt-1 flex justify-between"><span className="text-muted">{t.detail.booking.doneTotal}</span><span className="font-semibold">{formatTL(total, lang)}</span></p>
         </div>
-        <Link to="/inzivalar" className="btn btn-outline mt-5 w-full">Diğer inzivalara göz at</Link>
+        <Link to="/inzivalar" className="btn btn-outline mt-5 w-full">{t.detail.booking.browseOther}</Link>
       </div>
     )
   }
@@ -261,42 +251,54 @@ function BookingBox({ retreat: r, source }) {
   return (
     <div className="card overflow-hidden">
       <div className="border-b border-line p-6">
-        <p className="text-xs text-muted">kişi başı</p>
-        <p className="text-3xl font-bold">{formatTL(unit)}</p>
-        <p className="mt-1 text-xs text-muted">{formatDateRange(r.start_date, r.duration_days)} · {nightsLabel(r.duration_days)}</p>
+        <p className="text-xs text-muted">{t.detail.booking.perPerson}</p>
+        <p className="text-3xl font-bold">{formatTL(unit, lang)}</p>
+        <p className="mt-1 text-xs text-muted">
+          {formatDateRange(r.start_date, r.duration_days, lang)} · {nightsLabel(r.duration_days, lang, r.region)}
+        </p>
         {r.spots_left > 0 && r.spots_left <= 5 && (
-          <p className="mt-3 inline-flex rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white">Son {r.spots_left} kontenjan</p>
+          <p className="mt-3 inline-flex rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white">{t.detail.booking.lastSpots(r.spots_left)}</p>
         )}
       </div>
 
-      <form onSubmit={onSubmit} noValidate className="space-y-5 p-6" aria-label="Ön rezervasyon formu">
-        <fieldset>
-          <legend className="field-label">Oda tipi</legend>
-          <div className="grid gap-2">
-            {rooms.map(({ id, label, price, icon: Icon }) => (
-              <label
-                key={id}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-sm transition-colors has-[:checked]:border-brand has-[:checked]:bg-brand-soft"
-              >
-                <span className="flex items-center gap-3">
-                  <input type="radio" name="room" value={id} checked={room === id} onChange={() => setRoom(id)} className="accent-brand" />
-                  <Icon className="size-4 text-brand" aria-hidden="true" />
-                  <span className="font-medium">{label}</span>
-                </span>
-                <span className="font-semibold">{formatTL(price)}</span>
-              </label>
-            ))}
+      <form onSubmit={onSubmit} noValidate className="space-y-5 p-6" aria-label={t.detail.booking.aria}>
+        {rooms.length > 0 ? (
+          <fieldset>
+            <legend className="field-label">{t.detail.booking.roomType}</legend>
+            <div className="grid gap-2">
+              {rooms.map(({ id, label, price, icon: Icon }) => (
+                <label
+                  key={id}
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-sm transition-colors has-[:checked]:border-brand has-[:checked]:bg-brand-soft"
+                >
+                  <span className="flex items-center gap-3">
+                    <input type="radio" name="room" value={id} checked={room === id} onChange={() => setRoom(id)} className="accent-brand" />
+                    <Icon className="size-4 text-brand" aria-hidden="true" />
+                    <span className="font-medium">{label}</span>
+                  </span>
+                  <span className="font-semibold">{formatTL(price, lang)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : participationFallback ? (
+          <div>
+            <p className="field-label">{t.detail.booking.participationType}</p>
+            <div className="flex items-center gap-3 rounded-xl border border-brand/30 bg-brand-soft/60 px-4 py-3 text-sm font-medium text-brand">
+              <Monitor className="size-4 shrink-0" aria-hidden="true" />
+              <span>{participationFallback}</span>
+            </div>
           </div>
-        </fieldset>
+        ) : null}
 
         <div>
-          <span className="field-label" id="guests-label">Kişi sayısı</span>
+          <span className="field-label" id="guests-label">{t.detail.booking.guestsLabel}</span>
           <div className="flex items-center justify-between rounded-xl border border-line px-2 py-1.5" role="group" aria-labelledby="guests-label">
-            <button type="button" className="btn btn-ghost size-9 p-0" onClick={() => setGuests((g) => Math.max(1, g - 1))} disabled={guests <= 1} aria-label="Kişi azalt">
+            <button type="button" className="btn btn-ghost size-9 p-0" onClick={() => setGuests((g) => Math.max(1, g - 1))} disabled={guests <= 1} aria-label={t.detail.booking.decAria}>
               <Minus className="size-4" />
             </button>
-            <output className="text-base font-semibold tabular-nums" aria-live="polite">{guests} kişi</output>
-            <button type="button" className="btn btn-ghost size-9 p-0" onClick={() => setGuests((g) => Math.min(maxGuests, g + 1))} disabled={guests >= maxGuests} aria-label="Kişi artır">
+            <output className="text-base font-semibold tabular-nums" aria-live="polite">{t.detail.booking.guestsOut(guests)}</output>
+            <button type="button" className="btn btn-ghost size-9 p-0" onClick={() => setGuests((g) => Math.min(maxGuests, g + 1))} disabled={guests >= maxGuests} aria-label={t.detail.booking.incAria}>
               <Plus className="size-4" />
             </button>
           </div>
@@ -304,40 +306,41 @@ function BookingBox({ retreat: r, source }) {
 
         <div className="rounded-xl bg-page p-4 text-sm">
           <p className="flex justify-between text-muted">
-            <span>{formatTL(unit)} × {guests} kişi</span>
-            <span>{formatTL(total)}</span>
+            <span>{t.detail.booking.calcLine(formatTL(unit, lang), guests)}</span>
+            <span>{formatTL(total, lang)}</span>
           </p>
           <p className="mt-2 flex justify-between border-t border-line pt-2 text-base font-semibold">
-            <span>Toplam</span>
-            <span id="booking-total">{formatTL(total)}</span>
+            <span>{t.detail.booking.total}</span>
+            <span id="booking-total">{formatTL(total, lang)}</span>
           </p>
         </div>
 
         <div className="space-y-3">
           <div>
-            <label htmlFor="b-name" className="field-label">Ad Soyad</label>
+            <label htmlFor="b-name" className="field-label">{t.detail.booking.name}</label>
             <input id="b-name" name="full_name" required minLength={3} maxLength={120} autoComplete="name" className="field" />
-            <p className="field-error">Lütfen adınızı ve soyadınızı girin.</p>
+            <p className="field-error">{t.detail.booking.nameErr}</p>
           </div>
           <div>
-            <label htmlFor="b-email" className="field-label">E-posta</label>
-            <input id="b-email" name="email" type="email" required autoComplete="email" className="field" placeholder="ornek@eposta.com" />
-            <p className="field-error">Geçerli bir e-posta girin (ör. ad@eposta.com).</p>
+            <label htmlFor="b-email" className="field-label">{t.detail.booking.email}</label>
+            <input id="b-email" name="email" type="email" required autoComplete="email" className="field" placeholder={t.detail.booking.emailPh} />
+            <p className="field-error">{t.detail.booking.emailErr}</p>
           </div>
           <div>
-            <label htmlFor="b-phone" className="field-label">Telefon</label>
-            <input id="b-phone" name="phone" type="tel" required minLength={10} maxLength={25} autoComplete="tel" className="field" placeholder="05xx xxx xx xx" pattern="[0-9 +\(\)\-]{10,25}" />
-            <p className="field-error">Geçerli bir telefon numarası girin (ör. 0532 123 45 67).</p>
+            <label htmlFor="b-phone" className="field-label">{t.detail.booking.phone}</label>
+            <input id="b-phone" name="phone" type="tel" required minLength={10} maxLength={25} autoComplete="tel" className="field" placeholder="+90 5xx xxx xx xx" pattern="[0-9 +\(\)\-]{10,25}" />
+            <p className="field-error">{t.detail.booking.phoneErr}</p>
           </div>
           <div>
-            <label htmlFor="b-diet" className="field-label">Beslenme / Alerji notu <span className="font-normal text-muted">(isteğe bağlı)</span></label>
-            <textarea id="b-diet" name="diet_note" rows={2} maxLength={1000} className="field resize-y" placeholder="ör. Vegan beslenirim, fıstık alerjim var." />
+            <label htmlFor="b-diet" className="field-label">{t.detail.booking.diet} <span className="font-normal text-muted">{t.detail.booking.optional}</span></label>
+            <textarea id="b-diet" name="diet_note" rows={2} maxLength={1000} className="field resize-y" placeholder={t.detail.booking.dietPh} />
           </div>
           <label className="flex items-start gap-3 text-xs leading-relaxed text-muted">
             <input type="checkbox" name="kvkk" required className="check mt-0.5" />
             <span>
-              Kişisel verilerimin ön rezervasyon sürecinin yürütülmesi amacıyla{' '}
-              <Link to="/kvkk" className="font-medium text-ink underline hover:text-brand">KVKK Aydınlatma Metni</Link> kapsamında işlenmesini ve eğitmenle paylaşılmasını kabul ediyorum.
+              {t.detail.booking.kvkkBefore}
+              <Link to="/kvkk" className="font-medium text-ink underline hover:text-brand">{t.detail.booking.kvkkLink}</Link>
+              {t.detail.booking.kvkkAfter}
             </span>
           </label>
         </div>
@@ -346,7 +349,7 @@ function BookingBox({ retreat: r, source }) {
 
         <button type="submit" id="booking-submit" className="btn btn-primary h-12 w-full text-base" disabled={status === 'sending'}>
           {status === 'sending' && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
-          Ön Rezervasyon Yap
+          {t.detail.booking.submit}
         </button>
 
         <a
@@ -357,12 +360,12 @@ function BookingBox({ retreat: r, source }) {
           className="btn btn-outline w-full border-brand/30 text-brand hover:bg-brand-soft"
         >
           <MessageCircle className="size-4" aria-hidden="true" />
-          WhatsApp’tan Sor
+          {t.detail.booking.whatsappBtn}
         </a>
 
         <p className="flex items-center justify-center gap-1.5 text-xs text-muted">
           <ShieldCheck className="size-3.5 text-brand" aria-hidden="true" />
-          Şu an ödeme alınmaz · <Link to="/iptal-iade" className="underline hover:text-brand">Ücretsiz iptal</Link>
+          {t.detail.booking.noChargeNote} · <Link to="/iptal-iade" className="underline hover:text-brand">{t.detail.booking.freeCancelLink}</Link>
         </p>
       </form>
     </div>
@@ -371,6 +374,7 @@ function BookingBox({ retreat: r, source }) {
 
 export default function RetreatDetail({ slug, retreat: publishedRetreat, previewToken, loading, source, onPublished }) {
   const { isFavorite, toggleFavorite } = useFavorites()
+  const { lang, t, tTheme, tRegion, tAmenity, tField, tRetreat } = useI18n()
   const [previewState, setPreviewState] = useState({ key: null, data: null })
   const [reviews, setReviews] = useState([])
   const [shareCopied, setShareCopied] = useState(false)
@@ -397,25 +401,26 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
   const draftRetreat = previewKey && previewState.key === previewKey ? previewState.data : null
   const previewLoading = Boolean(previewKey && previewState.key !== previewKey)
 
-  const r = publishedRetreat || draftRetreat
+  const rawRetreat = publishedRetreat || draftRetreat
+  const r = rawRetreat ? tRetreat(rawRetreat) : null
   const effectiveSource = publishedRetreat ? source : draftRetreat ? 'supabase' : source
 
   useEffect(() => {
-    if (!r?.slug) return
+    if (!rawRetreat?.slug) return
     let alive = true
-    fetchReviewsByRetreat(r.slug).then((list) => {
+    fetchReviewsByRetreat(rawRetreat.slug).then((list) => {
       if (alive) setReviews(list)
     })
     return () => {
       alive = false
     }
-  }, [r?.slug])
+  }, [rawRetreat?.slug])
 
   useEffect(() => {
     if (!r) return
     setPageSeo({
-      title: `${r.title} | Ferahla.`,
-      description: r.summary || r.description,
+      title: `${r.displayTitle} | Ferahla.`,
+      description: r.displaySummary || r.description,
       jsonLd: buildRetreatJsonLd(r, reviews),
     })
   }, [r, reviews])
@@ -430,20 +435,21 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
   if (!r) {
     return (
       <section className="container-x py-32 text-center">
-        <h1 className="text-2xl font-bold">İnziva bulunamadı</h1>
-        <p className="mt-2 text-muted">Bu inziva yayından kaldırılmış veya önizleme bağlantısı geçersiz olabilir.</p>
-        <Link to="/inzivalar" className="btn btn-primary mt-6">Tüm inzivalar</Link>
+        <h1 className="text-2xl font-bold">{t.detail.notFoundTitle}</h1>
+        <p className="mt-2 text-muted">{t.detail.notFoundText}</p>
+        <Link to="/inzivalar" className="btn btn-primary mt-6">{t.detail.backAll}</Link>
       </section>
     )
   }
 
   const fav = isFavorite(r.slug)
+  const isOnline = r.region === 'Online'
 
   const handleShare = async () => {
     const shareUrl = window.location.href.split('?')[0]
     if (navigator.share) {
       try {
-        await navigator.share({ title: r.title, text: `Bu inzivaya birlikte gidelim mi? ${r.title}`, url: shareUrl })
+        await navigator.share({ title: r.displayTitle, text: t.detail.shareText(r.displayTitle), url: shareUrl })
         return
       } catch {
         // Kullanıcı iptal ettiyse panoya kopyalamaya düşme
@@ -459,7 +465,7 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
       {previewToken && <DraftPreviewBanner retreat={r} token={previewToken} onPublished={onPublished} />}
       <div className="container-x flex flex-wrap items-center justify-between gap-3 pt-6">
         <Link to="/inzivalar" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-brand">
-          <ArrowLeft className="size-4" aria-hidden="true" /> Tüm inzivalar
+          <ArrowLeft className="size-4" aria-hidden="true" /> {t.detail.backAll}
         </Link>
         <div className="flex items-center gap-2">
           <button
@@ -469,7 +475,7 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
             className="btn btn-outline"
           >
             {shareCopied ? <Check className="size-4 text-brand" aria-hidden="true" /> : <Share2 className="size-4" aria-hidden="true" />}
-            {shareCopied ? 'Link Kopyalandı' : 'Arkadaşına Gönder'}
+            {shareCopied ? t.detail.copied : t.detail.share}
           </button>
           <button
             type="button"
@@ -478,31 +484,47 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
             className={`btn ${fav ? 'bg-accent-soft text-accent border border-accent/30' : 'btn-outline'}`}
           >
             <Heart className={`size-4 ${fav ? 'fill-current' : ''}`} aria-hidden="true" />
-            {fav ? 'Favorilerde' : 'Favorilere Ekle'}
+            {fav ? t.detail.favActive : t.detail.favAdd}
           </button>
         </div>
       </div>
 
-      {/* Çoklu Fotoğraf Galerisi */}
-      <PhotoGallery images={r.gallery_urls} title={r.title} theme={r.theme} />
+      {/* Çoklu Fotoğraf Galerisi — afiş üzerindeki metinlerin kapatılmaması için rozet başlık alanına taşındı */}
+      <PhotoGallery images={r.gallery_urls} title={r.displayTitle} />
 
       <div className="container-x mt-8 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-10">
           <header>
-            <p className="flex items-center gap-1.5 text-sm text-muted">
-              <MapPin className="size-4" aria-hidden="true" />
-              {r.location ? `${r.location} · ` : ''}{r.region}
-            </p>
-            <h1 className="mt-2 text-3xl font-bold leading-tight sm:text-4xl">{r.title}</h1>
+            <div className="flex flex-wrap items-center gap-2.5 text-sm text-muted">
+              <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+                {tTheme(r.theme)}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                {isOnline ? <Monitor className="size-4 text-brand" aria-hidden="true" /> : <MapPin className="size-4" aria-hidden="true" />}
+                {r.location ? `${r.location} · ` : ''}{tRegion(r.region)}
+              </span>
+            </div>
+            <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">{r.displayTitle}</h1>
+            {lang !== 'tr' && r.hasTitleTranslation && r.displayTitle !== r.title && (
+              <p className="mt-1 text-xs text-muted" lang="tr">{t.detail.originalTitlePrefix} {r.title}</p>
+            )}
             <div className="mt-4 flex flex-wrap gap-2">
-              <span className="chip"><CalendarDays className="size-3.5" aria-hidden="true" />{formatDateRange(r.start_date, r.duration_days)}</span>
-              <span className="chip"><Clock className="size-3.5" aria-hidden="true" />{r.region === 'Online' ? `${r.duration_days} gün · Online` : nightsLabel(r.duration_days)}</span>
-              <span className="chip"><Users className="size-3.5" aria-hidden="true" />En fazla {r.capacity} kişi</span>
+              <span className="chip"><CalendarDays className="size-3.5" aria-hidden="true" />{formatDateRange(r.start_date, r.duration_days, lang)}</span>
+              <span className="chip"><Clock className="size-3.5" aria-hidden="true" />{nightsLabel(r.duration_days, lang, r.region)}</span>
+              <span className="chip"><Users className="size-3.5" aria-hidden="true" />{t.detail.maxPeople(r.capacity)}</span>
               {r.rating && (
-                <span className="chip"><Star className="size-3.5 fill-accent text-accent" aria-hidden="true" />{r.rating.toFixed(1)} ({r.review_count} yorum)</span>
+                <span className="chip"><Star className="size-3.5 fill-accent text-accent" aria-hidden="true" />{r.rating.toFixed(1)} ({t.detail.reviewsCount(r.review_count)})</span>
               )}
             </div>
-            {r.description && <p className="mt-6 text-base leading-relaxed text-muted">{r.description}</p>}
+
+            {lang !== 'tr' && t.detail.langNote && (
+              <p className="mt-5 flex items-start gap-2.5 rounded-2xl border border-brand/20 bg-brand-soft/60 p-4 text-xs leading-relaxed text-brand">
+                <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>{t.detail.langNote}</span>
+              </p>
+            )}
+
+            {r.description && <p className="mt-6 text-base leading-relaxed text-muted" lang="tr">{r.description}</p>}
 
             {/* Seviye & Ulaşım bilgi kutusu */}
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -511,17 +533,17 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
                   <Sparkles className="size-4" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">Seviye</p>
-                  <p className="mt-0.5 text-sm font-medium text-ink">{r.level}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">{t.detail.levelLabel}</p>
+                  <p className="mt-0.5 text-sm font-medium text-ink">{tField(r.level)}</p>
                 </div>
               </div>
               <div className="card flex items-start gap-3 p-4">
                 <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-                  <Compass className="size-4" aria-hidden="true" />
+                  {isOnline ? <Monitor className="size-4" aria-hidden="true" /> : <Compass className="size-4" aria-hidden="true" />}
                 </span>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">Ulaşım</p>
-                  <p className="mt-0.5 text-sm font-medium text-ink">{r.transport_note}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">{isOnline ? t.detail.onlineAccessLabel : t.detail.transportLabel}</p>
+                  <p className="mt-0.5 text-sm font-medium text-ink">{isOnline ? t.detail.onlineAccessNote : tField(r.transport_note)}</p>
                 </div>
               </div>
             </div>
@@ -529,7 +551,7 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
             {r.diets.length > 0 && (
               <p className="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted">
                 <Utensils className="size-4 text-brand" aria-hidden="true" />
-                {r.diets.map((d) => <span key={d} className="chip border-brand/20 text-brand">{d}</span>)}
+                {r.diets.map((d) => <span key={d} className="chip border-brand/20 text-brand">{tAmenity(d)}</span>)}
               </p>
             )}
           </header>
@@ -540,8 +562,8 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
           <section aria-labelledby="includes-heading" className="grid gap-6 sm:grid-cols-2">
             {r.includes.length > 0 && (
               <div className="card p-6">
-                <h2 id="includes-heading" className="text-lg font-semibold">Fiyata dahil olanlar</h2>
-                <ul className="mt-4 space-y-3">
+                <h2 id="includes-heading" className="text-lg font-semibold">{t.detail.includesTitle}</h2>
+                <ul className="mt-4 space-y-3" lang="tr">
                   {r.includes.map((item) => (
                     <li key={item} className="flex items-start gap-3 text-sm">
                       <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
@@ -556,14 +578,14 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
 
             {r.excludes.length > 0 && (
               <div className="card p-6">
-                <h2 className="text-lg font-semibold">Fiyata dahil olmayanlar</h2>
+                <h2 className="text-lg font-semibold">{t.detail.excludesTitle}</h2>
                 <ul className="mt-4 space-y-3">
                   {r.excludes.map((item) => (
                     <li key={item} className="flex items-start gap-3 text-sm text-muted">
                       <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-line text-muted">
                         <X className="size-3" aria-hidden="true" />
                       </span>
-                      {item}
+                      {tField(item)}
                     </li>
                   ))}
                 </ul>
@@ -573,13 +595,13 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
 
           {r.program.length > 0 && (
             <section aria-labelledby="program-heading" className="accordion">
-              <h2 id="program-heading" className="text-xl font-semibold">Günlük program</h2>
-              <div className="card mt-4 divide-y divide-line overflow-hidden">
+              <h2 id="program-heading" className="text-xl font-semibold">{t.detail.programTitle}</h2>
+              <div className="card mt-4 divide-y divide-line overflow-hidden" lang="tr">
                 {r.program.map((d, i) => (
                   <details key={d.day ?? i} open={i === 0} className="group">
                     <summary className="flex items-center gap-3 px-5 py-4 hover:bg-page">
                       <ChevronDown className="chev size-4 shrink-0 text-brand" aria-hidden="true" />
-                      <span className="text-xs font-semibold uppercase tracking-wider text-accent">{d.day}. Gün</span>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-accent">{t.detail.dayLabel(d.day)}</span>
                       <span className="font-semibold">{d.title}</span>
                     </summary>
                     <ul className="space-y-2 px-5 pb-5 pl-12 text-sm text-muted">
@@ -600,9 +622,9 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
 
           {/* Sıkça Sorulan Sorular */}
           <section aria-labelledby="faq-heading" className="accordion">
-            <h2 id="faq-heading" className="text-xl font-semibold">Sıkça sorulan sorular</h2>
+            <h2 id="faq-heading" className="text-xl font-semibold">{t.detail.faqTitle}</h2>
             <div className="card mt-4 divide-y divide-line overflow-hidden">
-              {DEFAULT_FAQ.map((item) => (
+              {t.detail.faqs.map((item) => (
                 <details key={item.q}>
                   <summary className="flex items-center gap-3 px-5 py-4 text-sm font-semibold hover:bg-page">
                     <ChevronDown className="chev size-4 shrink-0 text-brand" aria-hidden="true" />
@@ -615,7 +637,7 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
           </section>
         </div>
 
-        <aside id="booking" aria-label="Ön rezervasyon" className="lg:sticky lg:top-24 lg:self-start">
+        <aside id="booking" aria-label={t.detail.booking.asideAria} className="lg:sticky lg:top-24 lg:self-start">
           <BookingBox retreat={r} source={effectiveSource} key={r.slug} />
         </aside>
       </div>
@@ -624,10 +646,10 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-4 py-3 backdrop-blur lg:hidden">
         <div className="flex items-center justify-between gap-4">
           <p className="text-xs text-muted">
-            kişi başı
-            <span className="block text-lg font-bold text-ink">{formatTL(r.price_shared)}</span>
+            {t.detail.booking.perPerson}
+            <span className="block text-lg font-bold text-ink">{formatTL(r.price_shared, lang)}</span>
           </p>
-          <a href="#booking" className="btn btn-primary">Ön Rezervasyon</a>
+          <a href="#booking" className="btn btn-primary">{t.detail.booking.mobileBarCta}</a>
         </div>
       </div>
     </article>

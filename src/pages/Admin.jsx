@@ -9,7 +9,7 @@ import {
   updateBookingStatus, updateApplicationStatus, uploadRetreatImage,
   updateReviewPublished, deleteReview,
 } from '../lib/api'
-import { REGIONS, THEMES } from '../data/fallbackRetreats'
+import { ADMIN_REGIONS, THEMES } from '../data/fallbackRetreats'
 import { formatTL } from '../lib/format'
 import { assetUrl, withBase } from '../lib/basePath'
 
@@ -29,7 +29,7 @@ const EMPTY_FORM = {
   id: null,
   title: '',
   slug: '',
-  region: REGIONS[0],
+  region: ADMIN_REGIONS[0],
   location: '',
   theme: THEMES[0],
   host_id: '',
@@ -265,7 +265,7 @@ function RetreatEditor({ initial, hosts, onSave, onCancel }) {
         <div>
           <label className="field-label">Bölge</label>
           <select className="field" value={form.region} onChange={(e) => set('region', e.target.value)}>
-            {REGIONS.map((r) => <option key={r}>{r}</option>)}
+            {ADMIN_REGIONS.map((r) => <option key={r}>{r}</option>)}
           </select>
         </div>
         <div>

@@ -3,8 +3,10 @@ import { X, Check } from 'lucide-react'
 import { Link } from '../lib/router'
 import { formatDateRange, formatTL, nightsLabel } from '../lib/format'
 import { useDialogLightDismiss } from '../lib/dialogFallback'
+import { useI18n } from '../i18n/i18nContextObj'
 
 const CompareDialog = forwardRef(function CompareDialog({ retreats, onRemove }, ref) {
+  const { lang, t, tRegion, tTheme, tAmenity, tField } = useI18n()
   const dialogRef = useRef(null)
   useImperativeHandle(ref, () => ({
     showModal: () => dialogRef.current?.showModal(),
@@ -24,34 +26,34 @@ const CompareDialog = forwardRef(function CompareDialog({ retreats, onRemove }, 
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-card px-6 py-4">
         <div>
-          <p className="eyebrow">Yan yana karşılaştır</p>
+          <p className="eyebrow">{t.compare.eyebrow}</p>
           <h1 id="compare-title" className="mt-0.5 text-lg font-semibold">
-            Favori İnzivalar ({items.length})
+            {t.compare.title(items.length)}
           </h1>
         </div>
-        <button type="button" onClick={() => dialogRef.current?.close()} className="btn btn-ghost -mr-2 px-2" aria-label="Kapat">
+        <button type="button" onClick={() => dialogRef.current?.close()} className="btn btn-ghost -mr-2 px-2" aria-label={t.compare.closeAria}>
           <X className="size-5" />
         </button>
       </div>
 
       {items.length < 2 ? (
         <div className="px-6 py-12 text-center text-sm text-muted">
-          Karşılaştırmak için en az 2 inzivayı favorilerine (kalp ikonu) eklemelisin.
+          {t.compare.empty}
         </div>
       ) : (
         <div className="overflow-x-auto p-6">
           <table className="w-full min-w-[600px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line align-top">
-                <th className="w-36 pb-4 pr-4 text-xs font-semibold uppercase tracking-wider text-muted">Özellik</th>
+                <th scope="col" className="w-36 pb-4 pr-4 text-xs font-semibold uppercase tracking-wider text-muted">{t.compare.feature}</th>
                 {items.map((r) => (
-                  <th key={r.slug} className="w-1/3 pb-4 px-3 font-normal">
-                    <div className="relative overflow-hidden rounded-xl bg-line aspect-[16/10]">
-                      <img src={r.cover_url} alt={r.title} className="size-full object-cover" />
+                  <th scope="col" key={r.slug} className="w-1/3 px-3 pb-4 font-normal">
+                    <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-line">
+                      <img src={r.cover_url} alt={r.displayTitle || r.title} className="size-full object-cover" />
                       <button
                         type="button"
                         onClick={() => onRemove(r.slug)}
-                        aria-label={`${r.title} karşılaştırmadan çıkar`}
+                        aria-label={t.compare.removeAria(r.displayTitle || r.title)}
                         className="absolute right-2 top-2 inline-flex size-7 items-center justify-center rounded-full bg-card/90 text-ink hover:bg-card cursor-pointer"
                       >
                         <X className="size-3.5" />
@@ -62,7 +64,7 @@ const CompareDialog = forwardRef(function CompareDialog({ retreats, onRemove }, 
                       onClick={() => dialogRef.current?.close()}
                       className="mt-2.5 block font-semibold text-ink hover:text-brand"
                     >
-                      {r.title}
+                      {r.displayTitle || r.title}
                     </Link>
                   </th>
                 ))}
@@ -70,43 +72,43 @@ const CompareDialog = forwardRef(function CompareDialog({ retreats, onRemove }, 
             </thead>
             <tbody className="divide-y divide-line">
               <tr>
-                <td className="py-3 pr-4 font-medium text-muted">Bölge</td>
-                {items.map((r) => <td key={r.slug} className="px-3 py-3">{r.region}</td>)}
+                <th scope="row" className="py-3 pr-4 font-medium text-muted">{t.compare.region}</th>
+                {items.map((r) => <td key={r.slug} className="px-3 py-3">{tRegion(r.region)}</td>)}
               </tr>
               <tr>
-                <td className="py-3 pr-4 font-medium text-muted">Tema</td>
-                {items.map((r) => <td key={r.slug} className="px-3 py-3">{r.theme}</td>)}
+                <th scope="row" className="py-3 pr-4 font-medium text-muted">{t.compare.theme}</th>
+                {items.map((r) => <td key={r.slug} className="px-3 py-3">{tTheme(r.theme)}</td>)}
               </tr>
               <tr>
-                <td className="py-3 pr-4 font-medium text-muted">Tarih & Süre</td>
+                <th scope="row" className="py-3 pr-4 font-medium text-muted">{t.compare.dateDuration}</th>
                 {items.map((r) => (
                   <td key={r.slug} className="px-3 py-3">
-                    {formatDateRange(r.start_date, r.duration_days)}
-                    <span className="block text-xs text-muted">{nightsLabel(r.duration_days)}</span>
+                    {formatDateRange(r.start_date, r.duration_days, lang)}
+                    <span className="block text-xs text-muted">{nightsLabel(r.duration_days, lang, r.region)}</span>
                   </td>
                 ))}
               </tr>
               <tr>
-                <td className="py-3 pr-4 font-medium text-muted">Paylaşımlı Oda</td>
-                {items.map((r) => <td key={r.slug} className="px-3 py-3 font-bold text-brand">{formatTL(r.price_shared)}</td>)}
+                <th scope="row" className="py-3 pr-4 font-medium text-muted">{t.compare.sharedRoom}</th>
+                {items.map((r) => <td key={r.slug} className="px-3 py-3 font-bold text-brand">{formatTL(r.price_shared, lang)}</td>)}
               </tr>
               <tr>
-                <td className="py-3 pr-4 font-medium text-muted">Tek Kişilik Oda</td>
-                {items.map((r) => <td key={r.slug} className="px-3 py-3 font-semibold">{formatTL(r.price_single)}</td>)}
+                <th scope="row" className="py-3 pr-4 font-medium text-muted">{t.compare.singleRoom}</th>
+                {items.map((r) => <td key={r.slug} className="px-3 py-3 font-semibold">{formatTL(r.price_single, lang)}</td>)}
               </tr>
               <tr>
-                <td className="py-3 pr-4 font-medium text-muted">Seviye</td>
-                {items.map((r) => <td key={r.slug} className="px-3 py-3">{r.level}</td>)}
+                <th scope="row" className="py-3 pr-4 font-medium text-muted">{t.compare.level}</th>
+                {items.map((r) => <td key={r.slug} className="px-3 py-3">{tField(r.level)}</td>)}
               </tr>
               <tr>
-                <td className="py-3 pr-4 font-medium text-muted">Beslenme</td>
-                {items.map((r) => <td key={r.slug} className="px-3 py-3">{r.diets.join(', ') || '—'}</td>)}
+                <th scope="row" className="py-3 pr-4 font-medium text-muted">{t.compare.diets}</th>
+                {items.map((r) => <td key={r.slug} className="px-3 py-3">{r.diets.map(tAmenity).join(', ') || '—'}</td>)}
               </tr>
               <tr className="align-top">
-                <td className="py-3 pr-4 font-medium text-muted">Dahil Olanlar</td>
+                <th scope="row" className="py-3 pr-4 font-medium text-muted">{t.compare.includes}</th>
                 {items.map((r) => (
                   <td key={r.slug} className="px-3 py-3">
-                    <ul className="space-y-1 text-xs text-muted">
+                    <ul className="space-y-1 text-xs text-muted" lang="tr">
                       {r.includes.slice(0, 4).map((inc) => (
                         <li key={inc} className="flex items-start gap-1.5">
                           <Check className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden="true" />
@@ -126,7 +128,7 @@ const CompareDialog = forwardRef(function CompareDialog({ retreats, onRemove }, 
                       onClick={() => dialogRef.current?.close()}
                       className="btn btn-primary w-full text-xs"
                     >
-                      İncele & Ön Rezervasyon
+                      {t.compare.cta}
                     </Link>
                   </td>
                 ))}

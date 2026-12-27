@@ -4,16 +4,18 @@ import { Link } from '../lib/router'
 import RetreatCard from '../components/RetreatCard'
 import { initials } from '../lib/format'
 import { buildHostJsonLd, setPageSeo } from '../lib/seo'
+import { useI18n } from '../i18n/i18nContextObj'
 
 export default function HostProfile({ slug, retreats, loading }) {
+  const { t } = useI18n()
   const hostRetreats = retreats.filter((r) => r.host?.slug === slug)
   const host = hostRetreats[0]?.host || null
 
   useEffect(() => {
     if (!host) return
     setPageSeo({
-      title: `${host.name} — ${host.title || 'Eğitmen'} | Ferahla.`,
-      description: host.bio || `${host.name} ile Türkiye’deki yoga ve wellness inzivalarını keşfet.`,
+      title: `${host.name} — ${host.title || 'Host'} | Ferahla.`,
+      description: host.bio || host.name,
       jsonLd: buildHostJsonLd(host),
     })
   }, [host])
@@ -29,9 +31,9 @@ export default function HostProfile({ slug, retreats, loading }) {
   if (!host) {
     return (
       <section className="container-x py-32 text-center">
-        <h1 className="text-2xl font-bold">Eğitmen bulunamadı</h1>
-        <p className="mt-2 text-muted">Aradığın eğitmen profili henüz yayında olmayabilir.</p>
-        <Link to="/inzivalar" className="btn btn-primary mt-6">İnzivalara dön</Link>
+        <h1 className="text-2xl font-bold">{t.hostProfile.notFoundTitle}</h1>
+        <p className="mt-2 text-muted">{t.hostProfile.notFoundText}</p>
+        <Link to="/inzivalar" className="btn btn-primary mt-6">{t.hostProfile.backBtn}</Link>
       </section>
     )
   }
@@ -39,7 +41,7 @@ export default function HostProfile({ slug, retreats, loading }) {
   return (
     <article className="container-x pb-16 pt-8">
       <Link to="/inzivalar" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-brand">
-        <ArrowLeft className="size-4" aria-hidden="true" /> Tüm inzivalar
+        <ArrowLeft className="size-4" aria-hidden="true" /> {t.hostProfile.backAll}
       </Link>
 
       <header className="card paper mt-6 flex flex-col gap-6 p-6 sm:flex-row sm:items-start sm:p-8">
@@ -51,14 +53,14 @@ export default function HostProfile({ slug, retreats, loading }) {
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">Doğrulanmış Eğitmen</p>
+          <p className="eyebrow">{t.hostProfile.eyebrow}</p>
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-3xl font-bold">
             {host.name}
-            <BadgeCheck className="size-6 text-brand" aria-label="Doğrulanmış eğitmen" />
+            <BadgeCheck className="size-6 text-brand" aria-label={t.hostProfile.verifiedAria} />
           </h1>
           <p className="mt-1 text-sm font-medium text-muted">
             {host.title}
-            {host.years_experience ? ` · ${host.years_experience} yıl deneyim` : ''}
+            {host.years_experience ? ` · ${t.hostProfile.yearsExp(host.years_experience)}` : ''}
           </p>
           {host.city && (
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted">
@@ -66,15 +68,15 @@ export default function HostProfile({ slug, retreats, loading }) {
               {host.city}
             </p>
           )}
-          {host.bio && <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">{host.bio}</p>}
+          {host.bio && <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted" lang="tr">{host.bio}</p>}
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {host.specialties?.length > 0 && (
               <div>
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink">
-                  <Sparkles className="size-3.5 text-accent" aria-hidden="true" /> Uzmanlık Alanları
+                  <Sparkles className="size-3.5 text-accent" aria-hidden="true" /> {t.hostProfile.specialties}
                 </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="mt-2 flex flex-wrap gap-1.5" lang="tr">
                   {host.specialties.map((s) => (
                     <span key={s} className="chip border-brand/20 bg-brand-soft text-brand">{s}</span>
                   ))}
@@ -84,9 +86,9 @@ export default function HostProfile({ slug, retreats, loading }) {
             {host.certifications?.length > 0 && (
               <div>
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink">
-                  <Award className="size-3.5 text-brand" aria-hidden="true" /> Sertifikalar
+                  <Award className="size-3.5 text-brand" aria-hidden="true" /> {t.hostProfile.certifications}
                 </p>
-                <ul className="mt-2 space-y-1 text-xs text-muted">
+                <ul className="mt-2 space-y-1 text-xs text-muted" lang="tr">
                   {host.certifications.map((c) => <li key={c}>• {c}</li>)}
                 </ul>
               </div>
@@ -97,7 +99,7 @@ export default function HostProfile({ slug, retreats, loading }) {
 
       <section className="mt-12" aria-labelledby="host-retreats-title">
         <h2 id="host-retreats-title" className="text-2xl font-bold">
-          {host.name} ile yaklaşan inzivalar ({hostRetreats.length})
+          {t.hostProfile.upcoming(host.name, hostRetreats.length)}
         </h2>
         <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {hostRetreats.map((r) => <RetreatCard key={r.slug} retreat={r} />)}

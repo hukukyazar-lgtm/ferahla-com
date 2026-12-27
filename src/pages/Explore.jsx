@@ -1,30 +1,18 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { SlidersHorizontal, X, SearchX, Search, Heart, Scale } from 'lucide-react'
 import RetreatCard from '../components/RetreatCard'
 import CompareDialog from '../components/CompareDialog'
 import { useRouter } from '../lib/routerContext'
 import { useDialogLightDismiss } from '../lib/dialogFallback'
 import { useFavorites } from '../lib/favoritesContext'
-import { REGIONS, THEMES, DURATIONS, BUDGETS, AMENITIES } from '../data/fallbackRetreats'
-import { REGION_GUIDES } from '../data/regionGuides'
-
-const SORTS = [
-  { id: 'recommended', label: 'Önerilen' },
-  { id: 'price-asc', label: 'Fiyat (Artan)' },
-  { id: 'price-desc', label: 'Fiyat (Azalan)' },
-  { id: 'date', label: 'En Yakın Tarih' },
-]
+import { FILTER_REGIONS, THEMES, DURATIONS, BUDGETS, AMENITIES } from '../data/fallbackRetreats'
+import { useI18n } from '../i18n/i18nContextObj'
+import { setPageSeo } from '../lib/seo'
 
 const EMPTY = { region: [], theme: [], duration: [], budget: [], amenity: [], month: [] }
 const PARAM = { region: 'bolge', theme: 'tema', duration: 'sure', budget: 'butce', amenity: 'ozellik', month: 'ay' }
 
-const monthFmt = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const monthKey = (iso) => (iso ? iso.slice(0, 7) : '')
-const monthLabel = (ym) => {
-  if (!ym || ym.length < 7) return ym
-  const label = monthFmt.format(new Date(`${ym}-01T00:00:00Z`))
-  return label.charAt(0).toLocaleUpperCase('tr-TR') + label.slice(1)
-}
 
 function fromSearch(search) {
   const p = new URLSearchParams(search)
@@ -55,7 +43,7 @@ function FilterGroup({ title, name, options, selected, onToggle, counts, idPrefi
       <legend className="mb-3 text-sm font-semibold text-ink">{title}</legend>
       <ul className="space-y-2.5">
         {options.map((o) => {
-          const value = o.id ?? o
+          const value = o.value ?? o.id ?? o
           const label = o.label ?? o
           const id = `${idPrefix}f-${name}-${String(value).replace(/\W+/g, '-')}`
           return (
@@ -82,27 +70,37 @@ function FilterGroup({ title, name, options, selected, onToggle, counts, idPrefi
 }
 
 function FilterPanel({ filters, monthOptions, onToggle, counts, idPrefix = '' }) {
+  const { t, tRegion, tTheme, tDuration, tBudget, tAmenity } = useI18n()
+
+  const regionOpts = FILTER_REGIONS.map((v) => ({ value: v, label: tRegion(v) }))
+  const themeOpts = THEMES.map((v) => ({ value: v, label: tTheme(v) }))
+  const durationOpts = DURATIONS.map((d) => ({ value: d.id, label: tDuration(d.id, d.label) }))
+  const budgetOpts = BUDGETS.map((b) => ({ value: b.id, label: tBudget(b.id, b.label) }))
+  const amenityOpts = AMENITIES.map((a) => ({ value: a, label: tAmenity(a) }))
+
   return (
     <div id={`${idPrefix}filter-panel`}>
-      <FilterGroup title="Bölge" name="region" options={REGIONS} selected={filters.region} idPrefix={idPrefix} onToggle={onToggle} counts={counts.region} />
-      <FilterGroup title="Tema" name="theme" options={THEMES} selected={filters.theme} idPrefix={idPrefix} onToggle={onToggle} counts={counts.theme} />
-      <FilterGroup title="Ay / Tarih" name="month" options={monthOptions} selected={filters.month} idPrefix={idPrefix} onToggle={onToggle} counts={counts.month} />
-      <FilterGroup title="Süre" name="duration" options={DURATIONS} selected={filters.duration} idPrefix={idPrefix} onToggle={onToggle} counts={counts.duration} />
-      <FilterGroup title="Bütçe (kişi başı)" name="budget" options={BUDGETS} selected={filters.budget} idPrefix={idPrefix} onToggle={onToggle} counts={counts.budget} />
-      <FilterGroup title="Beslenme & Konaklama" name="amenity" options={AMENITIES} selected={filters.amenity} idPrefix={idPrefix} onToggle={onToggle} counts={counts.amenity} />
+      <FilterGroup title={t.explore.regionGroup} name="region" options={regionOpts} selected={filters.region} idPrefix={idPrefix} onToggle={onToggle} counts={counts.region} />
+      <FilterGroup title={t.explore.themeGroup} name="theme" options={themeOpts} selected={filters.theme} idPrefix={idPrefix} onToggle={onToggle} counts={counts.theme} />
+      <FilterGroup title={t.explore.monthGroup} name="month" options={monthOptions} selected={filters.month} idPrefix={idPrefix} onToggle={onToggle} counts={counts.month} />
+      <FilterGroup title={t.explore.durationGroup} name="duration" options={durationOpts} selected={filters.duration} idPrefix={idPrefix} onToggle={onToggle} counts={counts.duration} />
+      <FilterGroup title={t.explore.budgetGroup} name="budget" options={budgetOpts} selected={filters.budget} idPrefix={idPrefix} onToggle={onToggle} counts={counts.budget} />
+      <FilterGroup title={t.explore.amenityGroup} name="amenity" options={amenityOpts} selected={filters.amenity} idPrefix={idPrefix} onToggle={onToggle} counts={counts.amenity} />
     </div>
   )
 }
 
-function matchesQuery(r, query) {
-  const q = query.trim().toLocaleLowerCase('tr-TR')
+function matchesQuery(r, query, intlLocale) {
+  const q = query.trim().toLocaleLowerCase(intlLocale)
   if (!q) return true
   const haystack = [
     r.title,
+    r.displayTitle,
     r.region,
     r.location,
     r.theme,
     r.summary,
+    r.displaySummary,
     r.description,
     r.host?.name,
     ...(r.includes || []),
@@ -110,13 +108,13 @@ function matchesQuery(r, query) {
   ]
     .filter(Boolean)
     .join(' ')
-    .toLocaleLowerCase('tr-TR')
+    .toLocaleLowerCase(intlLocale)
   return haystack.includes(q)
 }
 
-const matches = (r, f, query, onlyFavs, favSet) =>
+const matches = (r, f, query, onlyFavs, favSet, intlLocale) =>
   (!onlyFavs || favSet.has(r.slug)) &&
-  matchesQuery(r, query) &&
+  matchesQuery(r, query, intlLocale) &&
   (!f.region.length || f.region.includes(r.region)) &&
   (!f.theme.length || f.theme.includes(r.theme)) &&
   (!f.month.length || f.month.includes(monthKey(r.start_date))) &&
@@ -127,16 +125,36 @@ const matches = (r, f, query, onlyFavs, favSet) =>
 export default function Explore({ retreats, loading, search }) {
   const { navigate } = useRouter()
   const { favorites, toggleFavorite } = useFavorites()
+  const { lang, meta, t, tTheme, tRegion, tRegionGuide, tDuration, tBudget, tAmenity, tRetreat } = useI18n()
   const favSet = useMemo(() => new Set(favorites), [favorites])
   const { filters, sort, query, onlyFavs } = useMemo(() => fromSearch(search), [search])
   const drawerRef = useRef(null)
   const compareRef = useRef(null)
   useDialogLightDismiss(drawerRef)
 
+  const monthFmt = useMemo(
+    () => new Intl.DateTimeFormat(meta.intlLocale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+    [meta.intlLocale],
+  )
+  const monthLabel = useMemo(() => (ym) => {
+    if (!ym || ym.length < 7) return ym
+    const label = monthFmt.format(new Date(`${ym}-01T00:00:00Z`))
+    return label.charAt(0).toLocaleUpperCase(meta.intlLocale) + label.slice(1)
+  }, [monthFmt, meta.intlLocale])
+
+  useEffect(() => {
+    setPageSeo({
+      title: t.seo.exploreTitle,
+      description: t.seo.exploreDesc,
+    })
+  }, [lang, t.seo.exploreTitle, t.seo.exploreDesc])
+
+  const localizedRetreats = useMemo(() => retreats.map((r) => tRetreat(r)), [retreats, tRetreat])
+
   const monthOptions = useMemo(() => {
-    const keys = [...new Set(retreats.map((r) => monthKey(r.start_date)).filter(Boolean))].sort()
-    return keys.map((id) => ({ id, label: monthLabel(id) }))
-  }, [retreats])
+    const keys = [...new Set(localizedRetreats.map((r) => monthKey(r.start_date)).filter(Boolean))].sort()
+    return keys.map((id) => ({ id, value: id, label: monthLabel(id) }))
+  }, [localizedRetreats, monthLabel])
 
   const update = (nextFilters, nextSort = sort, nextQuery = query, nextOnlyFavs = onlyFavs) => {
     navigate(`/inzivalar${toSearch(nextFilters, nextSort, nextQuery, nextOnlyFavs)}`, { replace: true })
@@ -150,7 +168,7 @@ export default function Explore({ retreats, loading, search }) {
   const clearAll = () => update(structuredClone(EMPTY), sort, '', false)
 
   const results = useMemo(() => {
-    const list = retreats.filter((r) => matches(r, filters, query, onlyFavs, favSet))
+    const list = localizedRetreats.filter((r) => matches(r, filters, query, onlyFavs, favSet, meta.intlLocale))
     const sorters = {
       recommended: (a, b) => Number(b.is_featured) - Number(a.is_featured) || (b.rating ?? 0) - (a.rating ?? 0),
       'price-asc': (a, b) => a.price_shared - b.price_shared,
@@ -158,14 +176,14 @@ export default function Explore({ retreats, loading, search }) {
       date: (a, b) => a.start_date.localeCompare(b.start_date),
     }
     return list.sort(sorters[sort] || sorters.recommended)
-  }, [retreats, filters, query, onlyFavs, favSet, sort])
+  }, [localizedRetreats, filters, query, onlyFavs, favSet, sort, meta.intlLocale])
 
-  const favoriteRetreats = useMemo(() => retreats.filter((r) => favSet.has(r.slug)), [retreats, favSet])
+  const favoriteRetreats = useMemo(() => localizedRetreats.filter((r) => favSet.has(r.slug)), [localizedRetreats, favSet])
 
   const counts = useMemo(() => {
     const c = {}
     const groups = {
-      region: REGIONS,
+      region: FILTER_REGIONS,
       theme: THEMES,
       month: monthOptions.map((m) => m.id),
       duration: DURATIONS.map((d) => d.id),
@@ -176,15 +194,18 @@ export default function Explore({ retreats, loading, search }) {
       c[key] = {}
       for (const v of opts) {
         const f = { ...filters, [key]: key === 'amenity' ? [...new Set([...filters.amenity, v])] : [v] }
-        c[key][v] = retreats.filter((r) => matches(r, f, query, onlyFavs, favSet)).length
+        c[key][v] = localizedRetreats.filter((r) => matches(r, f, query, onlyFavs, favSet, meta.intlLocale)).length
       }
     }
     return c
-  }, [retreats, filters, monthOptions, query, onlyFavs, favSet])
+  }, [localizedRetreats, filters, monthOptions, query, onlyFavs, favSet, meta.intlLocale])
 
   const labelOf = (key, v) => {
-    if (key === 'duration') return DURATIONS.find((d) => d.id === v)?.label
-    if (key === 'budget') return BUDGETS.find((b) => b.id === v)?.label
+    if (key === 'region') return tRegion(v)
+    if (key === 'theme') return tTheme(v)
+    if (key === 'duration') return tDuration(v, DURATIONS.find((d) => d.id === v)?.label)
+    if (key === 'budget') return tBudget(v, BUDGETS.find((b) => b.id === v)?.label)
+    if (key === 'amenity') return tAmenity(v)
     if (key === 'month') return monthLabel(v)
     return v
   }
@@ -192,27 +213,33 @@ export default function Explore({ retreats, loading, search }) {
   const active = Object.entries(filters).flatMap(([key, vals]) => vals.map((v) => ({ key, v, label: labelOf(key, v) })))
   const hasAnyFilter = active.length > 0 || Boolean(query.trim()) || onlyFavs
   const singleRegion = filters.region.length === 1 ? filters.region[0] : null
-  const regionGuide = singleRegion ? REGION_GUIDES[singleRegion] : null
+  const regionGuide = singleRegion ? tRegionGuide(singleRegion) : null
+  const sortList = [
+    { id: 'recommended', label: t.explore.sorts.recommended },
+    { id: 'price-asc', label: t.explore.sorts['price-asc'] },
+    { id: 'price-desc', label: t.explore.sorts['price-desc'] },
+    { id: 'date', label: t.explore.sorts.date },
+  ]
 
   return (
     <div className="container-x pb-8 pt-10">
       <header className="flex flex-col gap-2">
-        <p className="eyebrow">Keşfet</p>
+        <p className="eyebrow">{t.explore.eyebrow}</p>
         <h1 className="text-3xl font-bold sm:text-4xl">
-          {singleRegion ? `${singleRegion} inzivaları` : 'Türkiye’deki inzivalar'}
+          {singleRegion ? t.explore.titleRegion(tRegion(singleRegion)) : t.explore.titleAll}
         </h1>
-        <p className="text-sm text-muted">Yoga kampları, nefes & detoks, sessizlik ve longevity programlarını karşılaştır.</p>
+        <p className="text-sm text-muted">{t.explore.subtitle}</p>
       </header>
 
       {regionGuide && (
-        <section aria-label={`${singleRegion} bölge rehberi`} className="card paper mt-5 grid gap-3 p-5 sm:grid-cols-3">
+        <section aria-label={t.explore.regionGuideAria(tRegion(singleRegion))} className="card paper mt-5 grid gap-3 p-5 sm:grid-cols-3">
           <div className="sm:col-span-2">
-            <p className="eyebrow">{singleRegion} Rehberi</p>
+            <p className="eyebrow">{t.explore.regionGuideTitle(tRegion(singleRegion))}</p>
             <p className="mt-1.5 text-sm leading-relaxed text-ink">{regionGuide.highlight}</p>
           </div>
           <div className="space-y-1.5 border-t border-line pt-3 text-xs text-muted sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
-            <p><strong className="text-ink">En iyi dönem:</strong> {regionGuide.season}</p>
-            <p><strong className="text-ink">Ulaşım:</strong> {regionGuide.access}</p>
+            <p><strong className="text-ink">{t.explore.bestSeason}</strong> {regionGuide.season}</p>
+            <p><strong className="text-ink">{t.explore.access}</strong> {regionGuide.access}</p>
           </div>
         </section>
       )}
@@ -221,13 +248,13 @@ export default function Explore({ retreats, loading, search }) {
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <label htmlFor="explore-search" className="sr-only">İnziva, bölge veya özellik ara</label>
+          <label htmlFor="explore-search" className="sr-only">{t.explore.searchLabel}</label>
           <input
             id="explore-search"
             type="search"
             value={query}
             onChange={(e) => update(filters, sort, e.target.value, onlyFavs)}
-            placeholder="Ara: buz banyosu, tekne, mağara otel, Kazdağları..."
+            placeholder={t.explore.searchPlaceholder}
             className="field rounded-full pl-10 pr-4"
           />
         </div>
@@ -240,7 +267,7 @@ export default function Explore({ retreats, loading, search }) {
             className={`btn ${onlyFavs ? 'btn-primary' : 'btn-outline'}`}
           >
             <Heart className={`size-4 ${onlyFavs ? 'fill-current' : favorites.length > 0 ? 'fill-accent text-accent' : ''}`} aria-hidden="true" />
-            Favorilerim ({favorites.length})
+            {t.explore.myFavs(favorites.length)}
           </button>
           {favoriteRetreats.length >= 2 && (
             <button
@@ -250,21 +277,21 @@ export default function Explore({ retreats, loading, search }) {
               className="btn btn-outline border-brand text-brand"
             >
               <Scale className="size-4" aria-hidden="true" />
-              Karşılaştır ({Math.min(favoriteRetreats.length, 3)})
+              {t.explore.compare(Math.min(favoriteRetreats.length, 3))}
             </button>
           )}
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[264px_1fr]">
+      <div className="mt-8 grid gap-8 lg:grid-cols-[272px_1fr]">
         {/* Masaüstü filtre paneli */}
-        <aside className="hidden lg:block" aria-label="Filtreler">
+        <aside className="hidden lg:block" aria-label={t.explore.filtersAria}>
           <div className="card sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold">Filtreler</h2>
+              <h2 className="text-base font-semibold">{t.explore.filtersTitle}</h2>
               {hasAnyFilter && (
                 <button type="button" onClick={clearAll} className="text-xs font-semibold text-accent hover:underline">
-                  Temizle
+                  {t.explore.clear}
                 </button>
               )}
             </div>
@@ -275,7 +302,7 @@ export default function Explore({ retreats, loading, search }) {
         <section aria-labelledby="results-title">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p id="results-title" className="text-sm text-muted" aria-live="polite">
-              <span className="font-semibold text-ink">{loading ? '…' : results.length}</span> inziva bulundu
+              <span className="font-semibold text-ink">{loading ? '…' : t.explore.resultsFound(results.length)}</span>
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -285,16 +312,16 @@ export default function Explore({ retreats, loading, search }) {
                 onClick={() => drawerRef.current?.showModal()}
               >
                 <SlidersHorizontal className="size-4" aria-hidden="true" />
-                Filtreler{active.length > 0 && ` (${active.length})`}
+                {t.explore.filtersTitle}{active.length > 0 && ` (${active.length})`}
               </button>
-              <label htmlFor="sort-select" className="sr-only">Sırala</label>
+              <label htmlFor="sort-select" className="sr-only">{t.explore.sortLabel}</label>
               <select
                 id="sort-select"
                 value={sort}
                 onChange={(e) => update(filters, e.target.value, query, onlyFavs)}
                 className="field w-auto cursor-pointer rounded-full py-2 pr-8"
               >
-                {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                {sortList.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
               </select>
             </div>
           </div>
@@ -307,7 +334,7 @@ export default function Explore({ retreats, loading, search }) {
                   onClick={() => update(filters, sort, query, false)}
                   className="chip border-accent/30 bg-accent-soft text-accent hover:bg-accent hover:text-white"
                 >
-                  Sadece Favorilerim <X className="size-3" aria-hidden="true" />
+                  {t.explore.onlyFavsChip} <X className="size-3" aria-hidden="true" />
                 </button>
               )}
               {query.trim() && (
@@ -325,14 +352,14 @@ export default function Explore({ retreats, loading, search }) {
                   key={`${key}-${v}`}
                   onClick={() => toggle(key, v)}
                   className="chip border-brand/30 bg-brand-soft text-brand hover:bg-brand hover:text-white"
-                  aria-label={`${label} filtresini kaldır`}
+                  aria-label={t.explore.removeFilterAria(label)}
                 >
                   {label}
                   <X className="size-3" aria-hidden="true" />
                 </button>
               ))}
               <button type="button" id="clear-filters" onClick={clearAll} className="ml-1 text-xs font-semibold text-accent hover:underline">
-                Filtreleri Temizle
+                {t.explore.clearAll}
               </button>
             </div>
           )}
@@ -347,15 +374,13 @@ export default function Explore({ retreats, loading, search }) {
             <div className="card mt-6 flex flex-col items-center px-6 py-16 text-center">
               <SearchX className="size-10 text-muted" aria-hidden="true" />
               <h2 className="mt-4 text-lg font-semibold">
-                {onlyFavs ? 'Henüz favori inzivan yok' : 'Bu kriterlere uygun inziva bulamadık'}
+                {onlyFavs ? t.explore.noFavsTitle : t.explore.emptyTitle}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                {onlyFavs
-                  ? 'Beğendiğin inzivaların sağ üstündeki kalp ikonuna tıklayarak kaydedebilir ve karşılaştırabilirsin.'
-                  : 'Birkaç filtreyi veya arama kelimesini kaldırmayı deneyebilirsin.'}
+                {onlyFavs ? t.explore.noFavsText : t.explore.emptyText}
               </p>
               <button type="button" onClick={clearAll} className="btn btn-primary mt-6">
-                {onlyFavs ? 'Tüm İnzivaları Gör' : 'Filtreleri Temizle'}
+                {onlyFavs ? t.explore.seeAllRetreats : t.explore.clearAll}
               </button>
             </div>
           )}
@@ -372,8 +397,8 @@ export default function Explore({ retreats, loading, search }) {
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <h1 id="drawer-title" className="text-lg font-semibold">Filtreler</h1>
-            <button type="button" onClick={() => drawerRef.current?.close()} className="btn btn-ghost -mr-2 px-2" aria-label="Filtreleri kapat">
+            <h1 id="drawer-title" className="text-lg font-semibold">{t.explore.filtersTitle}</h1>
+            <button type="button" onClick={() => drawerRef.current?.close()} className="btn btn-ghost -mr-2 px-2" aria-label={t.explore.closeFiltersAria}>
               <X className="size-5" />
             </button>
           </div>
@@ -381,9 +406,9 @@ export default function Explore({ retreats, loading, search }) {
             <FilterPanel filters={filters} monthOptions={monthOptions} onToggle={toggle} counts={counts} idPrefix="m-" />
           </div>
           <div className="flex gap-3 border-t border-line p-4">
-            <button type="button" onClick={clearAll} className="btn btn-outline flex-1">Temizle</button>
+            <button type="button" onClick={clearAll} className="btn btn-outline flex-1">{t.explore.clear}</button>
             <button type="button" onClick={() => drawerRef.current?.close()} className="btn btn-primary flex-[2]">
-              {results.length} sonucu göster
+              {t.explore.showResults(results.length)}
             </button>
           </div>
         </div>

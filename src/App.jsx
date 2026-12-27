@@ -9,6 +9,9 @@ import { RouterContext } from './lib/routerContext'
 import { FavoritesProvider } from './lib/favorites'
 import { stripBase, withBase } from './lib/basePath'
 import { initAnalytics, trackPageView } from './lib/analytics'
+import { I18nProvider } from './i18n/I18nContext'
+import { LANG_META, localizePath, stripLangPrefix } from './i18n/config'
+import { DICTIONARIES } from './i18n/dictionaries'
 
 const Explore = lazy(() => import('./pages/Explore'))
 const Calendar = lazy(() => import('./pages/Calendar'))
@@ -20,18 +23,24 @@ const Legal = lazy(() => import('./pages/Legal'))
 const Admin = lazy(() => import('./pages/Admin'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
-const readLocation = () => ({
-  path: stripBase(window.location.pathname),
-  search: window.location.search,
-  hash: window.location.hash,
-})
+const readLocation = () => {
+  const rawPath = stripBase(window.location.pathname)
+  const { lang, path } = stripLangPrefix(rawPath)
+  return {
+    lang,
+    path,
+    rawPath,
+    search: window.location.search,
+    hash: window.location.hash,
+  }
+}
 
 const LEGAL_ROUTES = {
-  '/kunye': { slug: 'kunye', title: 'Künye ve Sahiplik Bilgileri' },
-  '/kvkk': { slug: 'kvkk', title: 'KVKK Aydınlatma Metni' },
-  '/kullanim-kosullari': { slug: 'kullanim', title: 'Kullanım Koşulları' },
-  '/iptal-iade': { slug: 'iptal', title: 'İptal ve İade Politikası' },
-  '/cerez-politikasi': { slug: 'cerez', title: 'Çerez Politikası' },
+  '/kunye': 'kunye',
+  '/kvkk': 'kvkk',
+  '/kullanim-kosullari': 'kullanim',
+  '/iptal-iade': 'iptal',
+  '/cerez-politikasi': 'cerez',
 }
 
 function PageFallback() {
@@ -77,6 +86,11 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
+  // <html lang="..."> senkronizasyonu
+  useEffect(() => {
+    document.documentElement.lang = LANG_META[loc.lang]?.htmlLang || 'tr'
+  }, [loc.lang])
+
   // Hash'e kaydır veya sayfa başına dön
   useEffect(() => {
     if (loc.hash) {
@@ -86,33 +100,43 @@ export default function App() {
     }
   }, [loc.path, loc.hash])
 
-  const navigate = useCallback((to, { replace = false } = {}) => {
-    const url = new URL(withBase(to), window.location.origin)
+  const navigate = useCallback((to, { replace = false, lang: targetLang } = {}) => {
+    const localized = localizePath(to, targetLang ?? loc.lang)
+    const url = new URL(withBase(localized), window.location.origin)
     const next = url.pathname + url.search + url.hash
     if (replace) window.history.replaceState(null, '', next)
     else window.history.pushState(null, '', next)
     setLoc(readLocation())
-  }, [])
+  }, [loc.lang])
+
+  const setLang = useCallback((nextLang) => {
+    navigate(`${loc.path}${loc.search}${loc.hash}`, { lang: nextLang })
+  }, [navigate, loc.path, loc.search, loc.hash])
 
   const openHostDialog = useCallback(() => hostDialogRef.current?.showModal(), [])
   const openQuizDialog = useCallback(() => quizDialogRef.current?.showModal(), [])
 
-  // Sayfa başlığı
+  const dict = DICTIONARIES[loc.lang] || DICTIONARIES.tr
+
+  // Sayfa başlığı ve GA4 sayfa görüntüleme
   useEffect(() => {
-    const base = 'Ferahla.'
-    if (loc.path === '/inzivalar') document.title = `İnzivaları Keşfet | ${base}`
-    else if (loc.path === '/takvim') document.title = `2027 İnziva Takvimi | ${base}`
-    else if (loc.path === '/rehber') document.title = `İnziva & Wellness Rehberi | ${base}`
-    else if (loc.path === '/egitmen-ol') document.title = `Eğitmen & Tesis Ol | ${base}`
-    else if (loc.path === '/admin') document.title = `Yönetim Paneli | ${base}`
-    else if (LEGAL_ROUTES[loc.path]) document.title = `${LEGAL_ROUTES[loc.path].title} | ${base}`
-    else if (loc.path.startsWith('/inziva/')) {
+    if (loc.path === '/inzivalar') document.title = dict.seo.exploreTitle
+    else if (loc.path === '/takvim') document.title = dict.seo.calendarTitle
+    else if (loc.path === '/rehber') document.title = dict.seo.guidesTitle
+    else if (loc.path === '/egitmen-ol') document.title = dict.seo.becomeHostTitle
+    else if (loc.path === '/admin') document.title = dict.seo.adminTitle
+    else if (LEGAL_ROUTES[loc.path]) {
+      const slug = LEGAL_ROUTES[loc.path]
+      document.title = `${dict.legal.docs[slug]?.title || 'Ferahla.'} | Ferahla.`
+    } else if (loc.path.startsWith('/inziva/')) {
       const r = retreats.find((x) => x.slug === loc.path.split('/')[2])
-      document.title = r ? `${r.title} | ${base}` : `İnziva | ${base}`
-    } else document.title = `${base} | Türkiye'nin Wellness & İnziva Pazaryeri`
+      document.title = r ? `${r.title} | Ferahla.` : dict.seo.exploreTitle
+    } else {
+      document.title = dict.seo.homeTitle
+    }
     initAnalytics()
-    trackPageView(`${loc.path}${loc.search || ''}`, document.title)
-  }, [loc.path, loc.search, retreats])
+    trackPageView(`${loc.rawPath}${loc.search || ''}`, document.title)
+  }, [loc.lang, loc.path, loc.rawPath, loc.search, retreats, dict])
 
   let page
   if (loc.path === '/') {
@@ -131,7 +155,7 @@ export default function App() {
   } else if (loc.path === '/admin') {
     page = <Admin onDataChanged={reloadRetreats} />
   } else if (LEGAL_ROUTES[loc.path]) {
-    page = <Legal slug={LEGAL_ROUTES[loc.path].slug} />
+    page = <Legal slug={LEGAL_ROUTES[loc.path]} />
   } else if (loc.path.startsWith('/egitmen/')) {
     const slug = decodeURIComponent(loc.path.split('/')[2] || '')
     page = <HostProfile slug={slug} retreats={retreats} loading={loading} />
@@ -153,19 +177,21 @@ export default function App() {
   }
 
   return (
-    <RouterContext.Provider value={{ ...loc, navigate }}>
-      <FavoritesProvider>
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-white">
-          İçeriğe geç
-        </a>
-        <Header onApply={openHostDialog} />
-        <main id="main" className="min-h-[70vh] pt-16">
-          <Suspense fallback={<PageFallback />}>{page}</Suspense>
-        </main>
-        <Footer onApply={openHostDialog} source={source} />
-        <HostApplicationDialog ref={hostDialogRef} />
-        <RetreatQuizDialog ref={quizDialogRef} retreats={retreats} />
-      </FavoritesProvider>
+    <RouterContext.Provider value={{ ...loc, navigate, setLang }}>
+      <I18nProvider lang={loc.lang} setLang={setLang}>
+        <FavoritesProvider>
+          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-white">
+            {dict.skipToContent}
+          </a>
+          <Header onApply={openHostDialog} />
+          <main id="main" className="min-h-[70vh] pt-16">
+            <Suspense fallback={<PageFallback />}>{page}</Suspense>
+          </main>
+          <Footer onApply={openHostDialog} source={source} />
+          <HostApplicationDialog ref={hostDialogRef} />
+          <RetreatQuizDialog ref={quizDialogRef} retreats={retreats} />
+        </FavoritesProvider>
+      </I18nProvider>
     </RouterContext.Provider>
   )
 }

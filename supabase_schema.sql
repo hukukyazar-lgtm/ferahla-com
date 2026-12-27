@@ -25,10 +25,13 @@ create table if not exists public.retreats (
   slug          text unique not null,
   title         text not null,
   region        text not null check (region in
-                  ('Kazdağları','Bodrum / Muğla','Antalya / Kaş','Şile / Sapanca','Kapadokya','Urla')),
+                  ('Kazdağları','Bodrum / Muğla','Antalya / Kaş','Şile / Sapanca','Kapadokya','Urla','Yurt Dışı','Online')),
   location      text,
   theme         text not null check (theme in
-                  ('Yoga & Meditasyon','Nefes & Detoks','Sessizlik İnzivası','Doğa & Yürüyüş','Longevity')),
+                  ('Yoga & Meditasyon','Nefes & Detoks','Sessizlik İnzivası','Doğa & Yürüyüş','Longevity',
+                   'Kitap & Okuma Kampı','Sanat, Seramik & Yazarlık','Dijital Detoks','Ses Banyosu & Müzik',
+                   'Dans & Somatik Hareket','Termal, Spa & Hamam','Bağ, Çiftlik & Gastronomi',
+                   'Yelken, Sörf & Mavi Yolculuk','Kadın Çemberi & Paylaşım','Aile & Çocuk Doğada')),
   summary       text,
   description   text,
   start_date    date not null,

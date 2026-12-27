@@ -1,5 +1,11 @@
+import { LANG_META, SUPPORTED_LANGS, localizePath, stripLangPrefix } from '../i18n/config'
+import { stripBase } from './basePath'
+import { DICTIONARIES } from '../i18n/dictionaries'
+
+const CANONICAL_ORIGIN = 'https://www.ferahla.com'
+
 /**
- * Dinamik sayfa başlığı, meta description ve Google SEO JSON-LD şeması yönetimi.
+ * Dinamik sayfa başlığı, meta description, canonical, hreflang ve Google SEO JSON-LD şeması yönetimi.
  */
 export function setPageSeo({ title, description, jsonLd }) {
   if (title) document.title = title
@@ -16,9 +22,41 @@ export function setPageSeo({ title, description, jsonLd }) {
     el.setAttribute(attr, value)
   }
 
+  const { lang, path } = stripLangPrefix(stripBase(window.location.pathname))
+  const canonicalUrl = `${CANONICAL_ORIGIN}${localizePath(path, lang)}`
+
   setMeta('meta[name="description"]', 'content', description)
   setMeta('meta[property="og:title"]', 'content', title)
   setMeta('meta[property="og:description"]', 'content', description)
+  setMeta('meta[property="og:url"]', 'content', canonicalUrl)
+  setMeta('meta[property="og:locale"]', 'content', LANG_META[lang]?.ogLocale || 'tr_TR')
+
+  let canonical = document.querySelector('link[rel="canonical"]')
+  if (!canonical) {
+    canonical = document.createElement('link')
+    canonical.setAttribute('rel', 'canonical')
+    document.head.appendChild(canonical)
+  }
+  canonical.setAttribute('href', canonicalUrl)
+
+  // Manage hreflang alternates (skip /admin)
+  document.querySelectorAll('link[data-ferahla-hreflang]').forEach((node) => node.remove())
+  if (path !== '/admin') {
+    for (const code of SUPPORTED_LANGS) {
+      const link = document.createElement('link')
+      link.setAttribute('rel', 'alternate')
+      link.setAttribute('hreflang', code)
+      link.setAttribute('href', `${CANONICAL_ORIGIN}${localizePath(path, code)}`)
+      link.setAttribute('data-ferahla-hreflang', code)
+      document.head.appendChild(link)
+    }
+    const xdef = document.createElement('link')
+    xdef.setAttribute('rel', 'alternate')
+    xdef.setAttribute('hreflang', 'x-default')
+    xdef.setAttribute('href', `${CANONICAL_ORIGIN}${localizePath(path, 'tr')}`)
+    xdef.setAttribute('data-ferahla-hreflang', 'x-default')
+    document.head.appendChild(xdef)
+  }
 
   const scriptId = 'ferahla-json-ld'
   let script = document.getElementById(scriptId)
@@ -35,8 +73,10 @@ export function setPageSeo({ title, description, jsonLd }) {
   script.textContent = JSON.stringify(jsonLd)
 }
 
-export function buildHomeJsonLd() {
+export function buildHomeJsonLd(lang = 'tr') {
   const origin = window.location.origin
+  const meta = LANG_META[lang] || LANG_META.tr
+  const dict = DICTIONARIES[lang] || DICTIONARIES.tr
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -59,13 +99,13 @@ export function buildHomeJsonLd() {
           url: 'https://eva.ist',
           telephone: '+90-216-335-21-93',
         },
-        description: 'Türkiye’nin wellness, yoga kampı, nefes/detoks ve longevity inziva pazaryeri. Bir eva (eva.ist) kuruluşudur.',
+        description: dict.seo.orgDesc,
       },
       {
         '@type': 'WebSite',
         name: 'Ferahla.',
         url: origin,
-        inLanguage: 'tr-TR',
+        inLanguage: meta.intlLocale,
       },
     ],
   }
@@ -76,6 +116,7 @@ export function buildRetreatJsonLd(retreat, reviews = []) {
   const image = retreat.cover_url?.startsWith('http') ? retreat.cover_url : `${origin}${retreat.cover_url}`
   const end = new Date(`${retreat.start_date}T00:00:00Z`)
   end.setUTCDate(end.getUTCDate() + Math.max(0, (retreat.duration_days || 1) - 1))
+  const isOnline = retreat.region === 'Online'
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -84,17 +125,24 @@ export function buildRetreatJsonLd(retreat, reviews = []) {
     image: [image],
     startDate: retreat.start_date,
     endDate: end.toISOString().slice(0, 10),
-    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    eventAttendanceMode: isOnline
+      ? 'https://schema.org/OnlineEventAttendanceMode'
+      : 'https://schema.org/OfflineEventAttendanceMode',
     eventStatus: 'https://schema.org/EventScheduled',
-    location: {
-      '@type': 'Place',
-      name: retreat.location || retreat.region,
-      address: {
-        '@type': 'PostalAddress',
-        addressRegion: retreat.region,
-        addressCountry: 'TR',
-      },
-    },
+    location: isOnline
+      ? {
+          '@type': 'VirtualLocation',
+          url: window.location.href,
+        }
+      : {
+          '@type': 'Place',
+          name: retreat.location || retreat.region,
+          address: {
+            '@type': 'PostalAddress',
+            addressRegion: retreat.region,
+            addressCountry: 'TR',
+          },
+        },
     organizer: retreat.host
       ? {
           '@type': 'Person',

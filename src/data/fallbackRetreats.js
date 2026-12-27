@@ -2,7 +2,25 @@
 // Alan adları Supabase `retreats` tablosuyla birebir aynıdır (snake_case).
 
 export const REGIONS = ['Kazdağları', 'Bodrum / Muğla', 'Antalya / Kaş', 'Şile / Sapanca', 'Kapadokya', 'Urla']
-export const THEMES = ['Yoga & Meditasyon', 'Nefes & Detoks', 'Sessizlik İnzivası', 'Doğa & Yürüyüş', 'Longevity']
+export const FILTER_REGIONS = [...REGIONS, 'Online']
+export const ADMIN_REGIONS = [...REGIONS, 'Online', 'Yurt Dışı']
+export const THEMES = [
+  'Yoga & Meditasyon',
+  'Nefes & Detoks',
+  'Sessizlik İnzivası',
+  'Doğa & Yürüyüş',
+  'Longevity',
+  'Kitap & Okuma Kampı',
+  'Sanat, Seramik & Yazarlık',
+  'Dijital Detoks',
+  'Ses Banyosu & Müzik',
+  'Dans & Somatik Hareket',
+  'Termal, Spa & Hamam',
+  'Bağ, Çiftlik & Gastronomi',
+  'Yelken, Sörf & Mavi Yolculuk',
+  'Kadın Çemberi & Paylaşım',
+  'Aile & Çocuk Doğada',
+]
 export const DURATIONS = [
   { id: 'short', label: '2–3 Gün', test: (d) => d >= 2 && d <= 3 },
   { id: 'week', label: '4–7 Gün', test: (d) => d >= 4 && d <= 7 },

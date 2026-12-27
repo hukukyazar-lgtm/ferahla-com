@@ -3,54 +3,12 @@ import { X, Sparkles, ArrowRight, RotateCcw, MapPin, CalendarDays } from 'lucide
 import { Link } from '../lib/router'
 import { formatDateRange, formatTL } from '../lib/format'
 import { useDialogLightDismiss } from '../lib/dialogFallback'
+import { useI18n } from '../i18n/i18nContextObj'
 
-const QUESTIONS = [
-  {
-    key: 'goal',
-    title: 'Şu an en çok neye ihtiyacın var?',
-    options: [
-      { id: 'Yoga & Meditasyon', label: 'Bedenimi esnetmek & yoga', desc: 'Günlük akışlar ve dinginlik' },
-      { id: 'Nefes & Detoks', label: 'Nefes almak & arınmak', desc: 'Nefes terapisi ve hafif beslenme' },
-      { id: 'Sessizlik İnzivası', label: 'Zihnimi susturmak', desc: 'Telefonlardan uzak, derin sessizlik' },
-      { id: 'Doğa & Yürüyüş', label: 'Doğada hareket etmek', desc: 'Orman patikaları ve açık hava' },
-      { id: 'Longevity', label: 'Sağlıklı yaşam ritmi', desc: 'Uyku, metabolizma ve longevity' },
-    ],
-  },
-  {
-    key: 'nature',
-    title: 'Hangi doğa seni daha çok çağırıyor?',
-    options: [
-      { id: 'forest', label: 'Orman & dağ havası', desc: 'Kazdağları, Şile, Sapanca', regions: ['Kazdağları', 'Şile / Sapanca'] },
-      { id: 'sea', label: 'Deniz & Ege/Akdeniz koyları', desc: 'Kaş, Bodrum', regions: ['Antalya / Kaş', 'Bodrum / Muğla'] },
-      { id: 'valley', label: 'Vadi, taş ev & bağlar', desc: 'Kapadokya, Urla', regions: ['Kapadokya', 'Urla'] },
-      { id: 'any', label: 'Fark etmez, programa göre', desc: 'Tüm bölgeler', regions: null },
-    ],
-  },
-  {
-    key: 'duration',
-    title: 'Ne kadar vaktin var?',
-    options: [
-      { id: 'short', label: 'Hafta sonu kaçışı (2–3 gün)', desc: 'İzin almadan kısa mola' },
-      { id: 'week', label: 'Derinleşme (4–7 gün)', desc: 'Tam anlamıyla yenilenme' },
-      { id: 'any', label: 'Tarih ve süre esnek', desc: 'Tüm süreler' },
-    ],
-  },
-  {
-    key: 'budget',
-    title: 'Kişi başı bütçe aralığın nedir?',
-    options: [
-      { id: 'low', label: '10.000 ₺ altı', desc: 'Ekonomik hafta sonu seçenekleri' },
-      { id: 'mid', label: '10.000 – 20.000 ₺', desc: 'Orta segment butik kamplar' },
-      { id: 'high', label: '20.000 ₺ üzeri', desc: 'Uzun ve kapsamlı programlar' },
-      { id: 'any', label: 'Bütçe sınırım yok', desc: 'Tüm fiyatlar' },
-    ],
-  },
-]
-
-function scoreRetreat(r, answers) {
+function scoreRetreat(r, answers, natureOptions) {
   let score = 0
   if (answers.goal && r.theme === answers.goal) score += 4
-  const natOpt = QUESTIONS[1].options.find((o) => o.id === answers.nature)
+  const natOpt = natureOptions.find((o) => o.id === answers.nature)
   if (natOpt?.regions && natOpt.regions.includes(r.region)) score += 3
   if (answers.duration === 'short' && r.duration_days <= 3) score += 2
   if (answers.duration === 'week' && r.duration_days >= 4) score += 2
@@ -62,6 +20,7 @@ function scoreRetreat(r, answers) {
 }
 
 const RetreatQuizDialog = forwardRef(function RetreatQuizDialog({ retreats }, ref) {
+  const { lang, t, tTheme, tRegion, tRetreat } = useI18n()
   const dialogRef = useRef(null)
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState({})
@@ -78,17 +37,19 @@ const RetreatQuizDialog = forwardRef(function RetreatQuizDialog({ retreats }, re
     setAnswers({})
   }
 
-  const done = step >= QUESTIONS.length
-  const currentQ = QUESTIONS[step]
+  const questions = t.quiz.questions
+  const done = step >= questions.length
+  const currentQ = questions[step]
 
   const recommendations = useMemo(() => {
     if (!done) return []
+    const natureOptions = questions[1]?.options || []
     return [...retreats]
-      .map((r) => ({ r, score: scoreRetreat(r, answers) }))
+      .map((r) => ({ r: tRetreat(r), score: scoreRetreat(r, answers, natureOptions) }))
       .sort((a, b) => b.score - a.score)
       .slice(0, 3)
       .map((x) => x.r)
-  }, [done, retreats, answers])
+  }, [done, retreats, answers, questions, tRetreat])
 
   const selectOption = (optId) => {
     setAnswers((prev) => ({ ...prev, [currentQ.key]: optId }))
@@ -107,10 +68,10 @@ const RetreatQuizDialog = forwardRef(function RetreatQuizDialog({ retreats }, re
         <div className="flex items-center gap-2">
           <Sparkles className="size-4.5 text-accent" aria-hidden="true" />
           <h1 id="quiz-title" className="text-base font-semibold">
-            {done ? 'Sana Özel İnziva Önerileri' : `Bana Uygun İnzivayı Bul (${step + 1}/${QUESTIONS.length})`}
+            {done ? t.quiz.titleDone : t.quiz.titleStep(step + 1, questions.length)}
           </h1>
         </div>
-        <button type="button" onClick={close} className="btn btn-ghost -mr-2 px-2" aria-label="Kapat">
+        <button type="button" onClick={close} className="btn btn-ghost -mr-2 px-2" aria-label={t.quiz.closeAria}>
           <X className="size-5" />
         </button>
       </div>
@@ -120,7 +81,7 @@ const RetreatQuizDialog = forwardRef(function RetreatQuizDialog({ retreats }, re
           <div className="mb-5 h-1.5 w-full overflow-hidden rounded-full bg-line">
             <div
               className="h-full rounded-full bg-brand transition-all duration-300"
-              style={{ width: `${((step + 1) / QUESTIONS.length) * 100}%` }}
+              style={{ width: `${((step + 1) / questions.length) * 100}%` }}
             />
           </div>
           <h2 className="text-xl font-bold">{currentQ.title}</h2>
@@ -139,14 +100,14 @@ const RetreatQuizDialog = forwardRef(function RetreatQuizDialog({ retreats }, re
           </div>
           {step > 0 && (
             <button type="button" onClick={() => setStep((s) => s - 1)} className="btn btn-ghost mt-5 text-xs">
-              ← Önceki soru
+              {t.quiz.prev}
             </button>
           )}
         </div>
       ) : (
         <div className="space-y-4 p-6">
           <p className="text-sm text-muted">
-            Seçimlerine göre seninle en çok örtüşen {recommendations.length} inzivayı aşağıda sıraladık:
+            {t.quiz.resultIntro(recommendations.length)}
           </p>
           <div className="space-y-3">
             {recommendations.map((r, i) => (
@@ -156,31 +117,31 @@ const RetreatQuizDialog = forwardRef(function RetreatQuizDialog({ retreats }, re
                 onClick={close}
                 className="card group flex flex-col gap-3 p-4 transition-all hover:border-brand/50 hover:shadow-lift sm:flex-row sm:items-center"
               >
-                <img src={r.cover_url} alt={r.title} className="h-24 w-full shrink-0 rounded-xl object-cover sm:w-32" />
+                <img src={r.cover_url} alt={r.displayTitle} className="h-24 w-full shrink-0 rounded-xl object-cover sm:w-32" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    {i === 0 && <span className="rounded-full bg-accent px-2.5 py-0.5 font-semibold text-white">En İyi Eşleşme</span>}
-                    <span className="text-brand font-semibold">{r.theme}</span>
+                    {i === 0 && <span className="rounded-full bg-accent px-2.5 py-0.5 font-semibold text-white">{t.quiz.bestMatch}</span>}
+                    <span className="font-semibold text-brand">{tTheme(r.theme)}</span>
                   </div>
-                  <h3 className="mt-1 font-semibold text-ink group-hover:text-brand">{r.title}</h3>
+                  <h3 className="mt-1 font-semibold text-ink group-hover:text-brand">{r.displayTitle}</h3>
                   <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-                    <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" /> {r.region}</span>
-                    <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" /> {formatDateRange(r.start_date, r.duration_days)}</span>
+                    <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" /> {tRegion(r.region)}</span>
+                    <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" /> {formatDateRange(r.start_date, r.duration_days, lang)}</span>
                   </p>
                 </div>
                 <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                  <span className="text-base font-bold text-ink">{formatTL(r.price_shared)}</span>
-                  <span className="text-xs font-semibold text-brand">İncele →</span>
+                  <span className="text-base font-bold text-ink">{formatTL(r.price_shared, lang)}</span>
+                  <span className="text-xs font-semibold text-brand">{t.quiz.inspect}</span>
                 </div>
               </Link>
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <button type="button" onClick={reset} className="btn btn-outline text-xs">
-              <RotateCcw className="size-3.5" /> Testi Tekrarla
+              <RotateCcw className="size-3.5" /> {t.quiz.restart}
             </button>
             <Link to="/inzivalar" onClick={close} className="btn btn-primary text-xs">
-              Tüm İnzivaları Gör <ArrowRight className="size-3.5" />
+              {t.quiz.seeAll} <ArrowRight className="size-3.5" />
             </Link>
           </div>
         </div>
