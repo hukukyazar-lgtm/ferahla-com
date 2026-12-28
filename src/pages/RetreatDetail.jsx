@@ -48,12 +48,14 @@ function HostCard({ host }) {
 }
 
 function PhotoGallery({ images, title }) {
-  const { t } = useI18n()
+  const { lang, t } = useI18n()
   const lightboxRef = useRef(null)
   const [activeIdx, setActiveIdx] = useState(0)
   useDialogLightDismiss(lightboxRef)
 
   const list = images.length > 0 ? images : []
+  const isRepresentative = (src) => typeof src === 'string' && src.startsWith('/images/')
+  const repLabel = lang === 'en' ? 'Representative image' : 'Görsel temsilidir'
   const openAt = (idx) => {
     setActiveIdx(idx)
     lightboxRef.current?.showModal()
@@ -78,6 +80,12 @@ function PhotoGallery({ images, title }) {
             fetchPriority="high"
             className="size-full object-cover transition-transform duration-700 group-hover:scale-103"
           />
+          {isRepresentative(list[0]) && (
+            <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-3 py-1 text-xs font-medium text-white/95 backdrop-blur">
+              <Info className="size-3.5" aria-hidden="true" />
+              {repLabel}
+            </span>
+          )}
           {list.length > 1 && (
             <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur">
               <Images className="size-3.5" aria-hidden="true" />
