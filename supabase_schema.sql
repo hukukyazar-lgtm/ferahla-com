@@ -78,7 +78,7 @@ create index if not exists bookings_retreat_idx on public.bookings (retreat_id);
 -- ---------- HOST APPLICATIONS (eğitmen / tesis başvurusu) ----------
 create table if not exists public.host_applications (
   id              uuid primary key default gen_random_uuid(),
-  applicant_type  text not null check (applicant_type in ('Eğitmen','Tesis')),
+  applicant_type  text not null check (applicant_type in ('Eğitmen','Tesis','Katılımcı')),
   full_name       text not null check (char_length(full_name) between 3 and 120),
   email           text not null check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
   phone           text check (char_length(phone) <= 25),

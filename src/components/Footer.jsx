@@ -1,9 +1,8 @@
-import { Mail, Phone, MapPin, MessageCircle } from 'lucide-react'
+import { Mail, Phone, MapPin } from 'lucide-react'
 import { Link } from '../lib/router'
 import { Logo } from './Header'
 import { REGIONS, THEMES } from '../data/fallbackRetreats'
 import { useI18n } from '../i18n/i18nContextObj'
-import { WHATSAPP_DISPLAY, buildWhatsAppHref } from '../lib/whatsapp'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -59,12 +58,6 @@ export default function Footer({ onApply }) {
             <li className="flex items-center gap-2">
               <Mail className="size-4 shrink-0 text-brand" />
               <a href="mailto:e.asena@ferahla.com" className="hover:text-brand">e.asena@ferahla.com</a>
-            </li>
-            <li className="flex items-center gap-2">
-              <MessageCircle className="size-4 shrink-0 text-brand" />
-              <a href={buildWhatsAppHref()} target="_blank" rel="noreferrer" className="hover:text-brand">
-                WhatsApp: {WHATSAPP_DISPLAY}
-              </a>
             </li>
             <li className="flex items-center gap-2">
               <Phone className="size-4 shrink-0 text-brand" />

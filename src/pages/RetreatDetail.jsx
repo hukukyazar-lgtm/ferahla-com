@@ -13,7 +13,6 @@ import ReviewsSection from '../components/ReviewsSection'
 import DraftPreviewBanner from '../components/DraftPreviewBanner'
 import { buildRetreatJsonLd, setPageSeo } from '../lib/seo'
 import { useI18n } from '../i18n/i18nContextObj'
-import { WHATSAPP_PHONE } from '../lib/whatsapp'
 
 function HostCard({ host }) {
   const { t } = useI18n()
@@ -194,11 +193,6 @@ function BookingBox({ retreat: r, source }) {
   const unit = rooms.find((x) => x.id === room)?.price ?? r.price_shared
   const total = unit * guests
 
-  const whatsappText = encodeURIComponent(
-    t.detail.booking.whatsappText(r.displayTitle || r.title, formatDateRange(r.start_date, r.duration_days, lang)),
-  )
-  const whatsappHref = `https://wa.me/${WHATSAPP_PHONE}?text=${whatsappText}`
-
   async function onSubmit(e) {
     e.preventDefault()
     const form = e.currentTarget
@@ -360,16 +354,23 @@ function BookingBox({ retreat: r, source }) {
           {t.detail.booking.submit}
         </button>
 
-        <a
-          href={whatsappHref}
-          target="_blank"
-          rel="noreferrer"
+        <button
+          type="button"
           id="whatsapp-ask"
+          onClick={() =>
+            window.dispatchEvent(
+              new CustomEvent('ferahla:ask', {
+                detail: {
+                  subject: `${r.displayTitle || r.title} (${formatDateRange(r.start_date, r.duration_days, lang)})`,
+                },
+              }),
+            )
+          }
           className="btn btn-outline w-full border-brand/30 text-brand hover:bg-brand-soft"
         >
           <MessageCircle className="size-4" aria-hidden="true" />
-          {t.detail.booking.whatsappBtn}
-        </a>
+          {{ tr: 'Bize Sor', en: 'Ask Us', de: 'Frag uns', ru: 'Задать вопрос' }[lang] || 'Bize Sor'}
+        </button>
 
         <p className="flex items-center justify-center gap-1.5 text-xs text-muted">
           <ShieldCheck className="size-3.5 text-brand" aria-hidden="true" />
