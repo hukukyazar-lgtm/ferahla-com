@@ -58,7 +58,10 @@ const normalize = (r) => {
       : null,
     program: Array.isArray(r.program) ? r.program : [],
     includes: r.includes || [],
-    excludes: Array.isArray(r.excludes) && r.excludes.length > 0 ? r.excludes : DEFAULT_EXCLUDES,
+    excludes: Array.isArray(r.excludes)
+      ? r.excludes
+      : (r.is_published === false ? [] : DEFAULT_EXCLUDES),
+    price_note: r.price_note || null,
     level: r.level || 'Her Seviye (Başlangıç dostu)',
     transport_note: r.transport_note || 'Ulaşım ve buluşma noktası detayları onay sonrası paylaşılır.',
     diets: r.diets || [],

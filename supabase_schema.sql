@@ -25,7 +25,7 @@ create table if not exists public.retreats (
   slug          text unique not null,
   title         text not null,
   region        text not null check (region in
-                  ('Kazdağları','Bodrum / Muğla','Antalya / Kaş','Şile / Sapanca','Kapadokya','Urla','Yurt Dışı','Online')),
+                  ('Kazdağları','Bodrum / Muğla','Antalya / Kaş','Şile / Sapanca','Kapadokya','Urla','İzmir / Ege','Trakya / Kırklareli','İstanbul','Yurt Dışı','Online')),
   location      text,
   theme         text not null check (theme in
                   ('Yoga & Meditasyon','Nefes & Detoks','Sessizlik İnzivası','Doğa & Yürüyüş','Longevity',
@@ -38,6 +38,7 @@ create table if not exists public.retreats (
   duration_days int  not null check (duration_days between 1 and 30),
   price_shared  numeric(10,2) not null check (price_shared >= 0),  -- kişi başı, paylaşımlı oda
   price_single  numeric(10,2) not null check (price_single >= 0),  -- kişi başı, tek kişilik oda
+  price_note    text,
   capacity      int not null default 12,
   spots_left    int not null default 12,
   rating        numeric(2,1) default 4.8,
@@ -322,3 +323,24 @@ end;
 $$;
 
 grant execute on function public.submit_preview_feedback(text, text, text, text, text) to anon, authenticated;
+
+-- Private admin-only table for organizer contact emails & source URLs (KVKK compliant)
+create table if not exists public.draft_outreach_contacts (
+  id              uuid primary key default gen_random_uuid(),
+  retreat_id      uuid not null unique references public.retreats(id) on delete cascade,
+  organizer_email text not null,
+  source_url      text not null,
+  theme           text,
+  created_at      timestamptz not null default now()
+);
+
+alter table public.draft_outreach_contacts enable row level security;
+
+drop policy if exists "Admins manage outreach contacts" on public.draft_outreach_contacts;
+create policy "Admins manage outreach contacts"
+  on public.draft_outreach_contacts
+  for all
+  to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+

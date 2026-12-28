@@ -81,7 +81,11 @@ export default function RetreatCard({ retreat, priority = false }) {
         <div className="mt-auto flex items-end justify-between pt-5">
           <p className="text-xs text-muted">
             {t.card.perPerson}
-            <span className="block text-xl font-bold text-ink">{formatTL(r.price_shared, lang)}</span>
+            {r.price_shared > 0 ? (
+              <span className="block text-xl font-bold text-ink">{formatTL(r.price_shared, lang)}</span>
+            ) : (
+              <span className="block text-sm font-semibold text-ink line-clamp-2">{r.price_note || formatTL(r.price_shared, lang)}</span>
+            )}
           </p>
           <span className="text-sm font-semibold text-brand transition-transform group-hover:translate-x-0.5">
             {t.card.inspect}

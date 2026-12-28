@@ -3,7 +3,7 @@
 
 export const REGIONS = ['Kazdağları', 'Bodrum / Muğla', 'Antalya / Kaş', 'Şile / Sapanca', 'Kapadokya', 'Urla']
 export const FILTER_REGIONS = [...REGIONS, 'Online']
-export const ADMIN_REGIONS = [...REGIONS, 'Online', 'Yurt Dışı']
+export const ADMIN_REGIONS = [...REGIONS, 'İzmir / Ege', 'Trakya / Kırklareli', 'İstanbul', 'Online', 'Yurt Dışı']
 export const THEMES = [
   'Yoga & Meditasyon',
   'Nefes & Detoks',

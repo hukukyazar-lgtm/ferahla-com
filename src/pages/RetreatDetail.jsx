@@ -241,7 +241,7 @@ function BookingBox({ retreat: r, source }) {
             <span className="text-right font-medium">{rooms.find((x) => x.id === room)?.label || participationFallback || t.detail.onlineAccessLabel}</span>
           </p>
           <p className="mt-1 flex justify-between"><span className="text-muted">{t.detail.booking.doneGuests}</span><span className="font-medium">{guests}</span></p>
-          <p className="mt-1 flex justify-between"><span className="text-muted">{t.detail.booking.doneTotal}</span><span className="font-semibold">{formatTL(total, lang)}</span></p>
+          <p className="mt-1 flex justify-between"><span className="text-muted">{t.detail.booking.doneTotal}</span><span className="font-semibold">{unit > 0 ? formatTL(total, lang) : (r.price_note || formatTL(total, lang))}</span></p>
         </div>
         <Link to="/inzivalar" className="btn btn-outline mt-5 w-full">{t.detail.booking.browseOther}</Link>
       </div>
@@ -252,7 +252,14 @@ function BookingBox({ retreat: r, source }) {
     <div className="card overflow-hidden">
       <div className="border-b border-line p-6">
         <p className="text-xs text-muted">{t.detail.booking.perPerson}</p>
-        <p className="text-3xl font-bold">{formatTL(unit, lang)}</p>
+        {unit > 0 ? (
+          <p className="text-3xl font-bold">{formatTL(unit, lang)}</p>
+        ) : (
+          <p className="mt-1 text-lg font-bold leading-snug text-ink">{r.price_note || formatTL(unit, lang)}</p>
+        )}
+        {unit > 0 && r.price_note && (
+          <p className="mt-1.5 text-xs leading-relaxed text-muted">{r.price_note}</p>
+        )}
         <p className="mt-1 text-xs text-muted">
           {formatDateRange(r.start_date, r.duration_days, lang)} · {nightsLabel(r.duration_days, lang, r.region)}
         </p>
@@ -276,7 +283,7 @@ function BookingBox({ retreat: r, source }) {
                     <Icon className="size-4 text-brand" aria-hidden="true" />
                     <span className="font-medium">{label}</span>
                   </span>
-                  <span className="font-semibold">{formatTL(price, lang)}</span>
+                  {price > 0 && <span className="font-semibold">{formatTL(price, lang)}</span>}
                 </label>
               ))}
             </div>
@@ -304,16 +311,18 @@ function BookingBox({ retreat: r, source }) {
           </div>
         </div>
 
-        <div className="rounded-xl bg-page p-4 text-sm">
-          <p className="flex justify-between text-muted">
-            <span>{t.detail.booking.calcLine(formatTL(unit, lang), guests)}</span>
-            <span>{formatTL(total, lang)}</span>
-          </p>
-          <p className="mt-2 flex justify-between border-t border-line pt-2 text-base font-semibold">
-            <span>{t.detail.booking.total}</span>
-            <span id="booking-total">{formatTL(total, lang)}</span>
-          </p>
-        </div>
+        {unit > 0 && (
+          <div className="rounded-xl bg-page p-4 text-sm">
+            <p className="flex justify-between text-muted">
+              <span>{t.detail.booking.calcLine(formatTL(unit, lang), guests)}</span>
+              <span>{formatTL(total, lang)}</span>
+            </p>
+            <p className="mt-2 flex justify-between border-t border-line pt-2 text-base font-semibold">
+              <span>{t.detail.booking.total}</span>
+              <span id="booking-total">{formatTL(total, lang)}</span>
+            </p>
+          </div>
+        )}
 
         <div className="space-y-3">
           <div>
@@ -647,7 +656,11 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
         <div className="flex items-center justify-between gap-4">
           <p className="text-xs text-muted">
             {t.detail.booking.perPerson}
-            <span className="block text-lg font-bold text-ink">{formatTL(r.price_shared, lang)}</span>
+            {r.price_shared > 0 ? (
+              <span className="block text-lg font-bold text-ink">{formatTL(r.price_shared, lang)}</span>
+            ) : (
+              <span className="block text-sm font-semibold text-ink line-clamp-2">{r.price_note || formatTL(r.price_shared, lang)}</span>
+            )}
           </p>
           <a href="#booking" className="btn btn-primary">{t.detail.booking.mobileBarCta}</a>
         </div>
