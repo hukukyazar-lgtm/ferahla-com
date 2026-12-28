@@ -3,6 +3,7 @@ import Header from './components/Header'
 import Footer from './components/Footer'
 import HostApplicationDialog from './components/HostApplicationDialog'
 import RetreatQuizDialog from './components/RetreatQuizDialog'
+import WhatsAppFloat from './components/WhatsAppFloat'
 import Home from './pages/Home'
 import { fetchRetreats } from './lib/api'
 import { RouterContext } from './lib/routerContext'
@@ -188,6 +189,7 @@ export default function App() {
             <Suspense fallback={<PageFallback />}>{page}</Suspense>
           </main>
           <Footer onApply={openHostDialog} source={source} />
+          <WhatsAppFloat path={loc.path} />
           <HostApplicationDialog ref={hostDialogRef} />
           <RetreatQuizDialog ref={quizDialogRef} retreats={retreats} />
         </FavoritesProvider>

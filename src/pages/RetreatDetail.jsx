@@ -13,8 +13,7 @@ import ReviewsSection from '../components/ReviewsSection'
 import DraftPreviewBanner from '../components/DraftPreviewBanner'
 import { buildRetreatJsonLd, setPageSeo } from '../lib/seo'
 import { useI18n } from '../i18n/i18nContextObj'
-
-const WHATSAPP_PHONE = (import.meta.env.VITE_WHATSAPP_PHONE || '908500000000').replace(/\D/g, '')
+import { WHATSAPP_PHONE } from '../lib/whatsapp'
 
 function HostCard({ host }) {
   const { t } = useI18n()
