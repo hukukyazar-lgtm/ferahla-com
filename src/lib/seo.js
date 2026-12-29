@@ -117,6 +117,34 @@ export function buildRetreatJsonLd(retreat, reviews = []) {
   const end = new Date(`${retreat.start_date}T00:00:00Z`)
   end.setUTCDate(end.getUTCDate() + Math.max(0, (retreat.duration_days || 1) - 1))
   const isOnline = retreat.region === 'Online'
+  const hostUrl = retreat.host?.slug ? `${CANONICAL_ORIGIN}/egitmen/${retreat.host.slug}` : CANONICAL_ORIGIN
+  const organizer = retreat.host
+    ? {
+        '@type': 'Person',
+        name: retreat.host.name,
+        jobTitle: retreat.host.title,
+        url: hostUrl,
+      }
+    : {
+        '@type': 'Organization',
+        name: 'Ferahla.',
+        url: CANONICAL_ORIGIN,
+      }
+  const performer = retreat.host
+    ? {
+        '@type': 'Person',
+        name: retreat.host.name,
+        url: hostUrl,
+      }
+    : {
+        '@type': 'Organization',
+        name: 'Ferahla.',
+        url: CANONICAL_ORIGIN,
+      }
+  const validFrom = retreat.created_at
+    ? new Date(retreat.created_at).toISOString()
+    : `${retreat.start_date}T00:00:00.000Z`
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -143,17 +171,13 @@ export function buildRetreatJsonLd(retreat, reviews = []) {
             addressCountry: 'TR',
           },
         },
-    organizer: retreat.host
-      ? {
-          '@type': 'Person',
-          name: retreat.host.name,
-          jobTitle: retreat.host.title,
-        }
-      : { '@type': 'Organization', name: 'Ferahla.' },
+    organizer,
+    performer,
     offers: {
       '@type': 'Offer',
-      price: retreat.price_shared,
+      price: retreat.price_shared ?? 0,
       priceCurrency: 'TRY',
+      validFrom,
       availability:
         (retreat.spots_left ?? 1) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
       url: window.location.href,
