@@ -15,7 +15,7 @@ import { buildRetreatJsonLd, setPageSeo } from '../lib/seo'
 import { useI18n } from '../i18n/i18nContextObj'
 
 function HostCard({ host }) {
-  const { t } = useI18n()
+  const { lang, t } = useI18n()
   if (!host) return null
   return (
     <section aria-labelledby="host-heading" className="card flex flex-col gap-4 p-6 sm:flex-row sm:items-start">
@@ -38,7 +38,7 @@ function HostCard({ host }) {
           {host.title}
           {host.years_experience ? ` · ${t.detail.yearsExp(host.years_experience)}` : ''}
         </p>
-        {host.bio && <p className="mt-3 text-sm leading-relaxed text-muted" lang="tr">{host.bio}</p>}
+        {host.bio && <p className="mt-3 text-sm leading-relaxed text-muted" lang={host.hasTranslation ? lang : 'tr'}>{host.bio}</p>}
         <Link to={`/egitmen/${host.slug}`} id="host-profile-link" className="mt-3 inline-flex text-sm font-semibold text-brand hover:underline">
           {t.detail.hostProfileLink}
         </Link>
@@ -54,7 +54,7 @@ function PhotoGallery({ images, title }) {
   useDialogLightDismiss(lightboxRef)
 
   const list = images.length > 0 ? images : []
-  const isRepresentative = (src) => typeof src === 'string' && src.startsWith('/images/')
+  const isRepresentative = (src) => typeof src === 'string' && src.startsWith('/images/retreat_')
   const repLabel = lang === 'en' ? 'Representative image' : 'Görsel temsilidir'
   const openAt = (idx) => {
     setActiveIdx(idx)
@@ -534,14 +534,14 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
               )}
             </div>
 
-            {lang !== 'tr' && t.detail.langNote && (
+            {lang !== 'tr' && !r.hasBodyTranslation && t.detail.langNote && (
               <p className="mt-5 flex items-start gap-2.5 rounded-2xl border border-brand/20 bg-brand-soft/60 p-4 text-xs leading-relaxed text-brand">
                 <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>{t.detail.langNote}</span>
               </p>
             )}
 
-            {r.description && <p className="mt-6 text-base leading-relaxed text-muted" lang="tr">{r.description}</p>}
+            {r.description && <p className="mt-6 text-base leading-relaxed text-muted" lang={r.hasBodyTranslation ? lang : 'tr'}>{r.description}</p>}
 
             {/* Seviye & Ulaşım bilgi kutusu */}
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -580,7 +580,7 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
             {r.includes.length > 0 && (
               <div className="card p-6">
                 <h2 id="includes-heading" className="text-lg font-semibold">{t.detail.includesTitle}</h2>
-                <ul className="mt-4 space-y-3" lang="tr">
+                <ul className="mt-4 space-y-3" lang={r.hasBodyTranslation ? lang : 'tr'}>
                   {r.includes.map((item) => (
                     <li key={item} className="flex items-start gap-3 text-sm">
                       <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
@@ -613,7 +613,7 @@ export default function RetreatDetail({ slug, retreat: publishedRetreat, preview
           {r.program.length > 0 && (
             <section aria-labelledby="program-heading" className="accordion">
               <h2 id="program-heading" className="text-xl font-semibold">{t.detail.programTitle}</h2>
-              <div className="card mt-4 divide-y divide-line overflow-hidden" lang="tr">
+              <div className="card mt-4 divide-y divide-line overflow-hidden" lang={r.hasBodyTranslation ? lang : 'tr'}>
                 {r.program.map((d, i) => (
                   <details key={d.day ?? i} open={i === 0} className="group">
                     <summary className="flex items-center gap-3 px-5 py-4 hover:bg-page">

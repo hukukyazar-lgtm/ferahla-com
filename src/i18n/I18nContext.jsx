@@ -47,13 +47,31 @@ export function I18nProvider({ lang = 'tr', setLang, children }) {
             hasBodyTranslation: true,
           }
         }
-        const trn = RETREAT_SHOWCASE_I18N[r.slug]?.[safeLang]
+        const dbTrn = r.translations?.[safeLang] || {}
+        const staticTrn = RETREAT_SHOWCASE_I18N[r.slug]?.[safeLang] || {}
+        const trn = { ...staticTrn, ...dbTrn }
+        const hostTrn = r.host?.translations?.[safeLang] || {}
+        const hasBody = Boolean(trn.description)
         return {
           ...r,
-          displayTitle: trn?.title || r.title,
-          displaySummary: trn?.summary || r.summary,
-          hasTitleTranslation: Boolean(trn?.title),
-          hasBodyTranslation: false,
+          displayTitle: trn.title || r.title,
+          displaySummary: trn.summary || r.summary,
+          location: trn.location || r.location,
+          description: trn.description || r.description,
+          price_note: trn.price_note || r.price_note,
+          includes: Array.isArray(trn.includes) && trn.includes.length > 0 ? trn.includes : r.includes,
+          excludes: Array.isArray(trn.excludes) && trn.excludes.length > 0 ? trn.excludes : r.excludes,
+          program: Array.isArray(trn.program) && trn.program.length > 0 ? trn.program : r.program,
+          host: r.host
+            ? {
+                ...r.host,
+                title: hostTrn.title || r.host.title,
+                bio: hostTrn.bio || r.host.bio,
+                hasTranslation: Boolean(hostTrn.bio || hostTrn.title),
+              }
+            : r.host,
+          hasTitleTranslation: Boolean(trn.title),
+          hasBodyTranslation: hasBody,
         }
       },
       tGuide: (g) => {

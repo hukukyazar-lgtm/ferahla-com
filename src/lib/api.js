@@ -80,7 +80,7 @@ export async function fetchRetreats() {
   try {
     const { data, error } = await supabase
       .from('retreats')
-      .select('*, hosts(id, slug, name, title, bio, avatar_url, years_experience, city, specialties, certifications)')
+      .select('*, hosts(id, slug, name, title, bio, avatar_url, years_experience, city, specialties, certifications, translations)')
       .eq('is_published', true)
       .order('start_date', { ascending: true })
     if (error) throw error
