@@ -5,6 +5,18 @@ import { trackEvent } from './analytics'
 
 const DEFAULT_EXCLUDES = ['Ulaşım / uçak bileti', 'Kişisel harcamalar', 'Seyahat sağlık sigortası']
 
+const DEMO_RETREAT_SLUGS = new Set([
+  'sapanca-gol-kiyisinda-nefes-meditasyon',
+  'sile-orman-yuruyusu-yoga',
+  'kazdaglari-nefes-soguk-su-kampi',
+  'kapadokya-sessizlik-inzivasi',
+  'kazdaglari-orman-yoga-inzivasi',
+  'urla-longevity-akdeniz-programi',
+  'kas-gun-batimi-yoga-kampi',
+  'bodrum-ege-detoks-nefes-haftasi',
+  'urla-bag-evinde-sessizlik-yoga',
+])
+
 const FALLBACK_REVIEWS = [
   {
     id: 'fb-1',
@@ -66,6 +78,7 @@ const normalize = (r) => {
     transport_note: r.transport_note || 'Ulaşım ve buluşma noktası detayları onay sonrası paylaşılır.',
     diets: r.diets || [],
     room_types: r.room_types || [],
+    is_real: !DEMO_RETREAT_SLUGS.has(r.slug),
   }
 }
 

@@ -95,7 +95,9 @@ export default function Home({ retreats, loading, onApply, onOpenQuiz }) {
     })
   }, [lang, t.seo.homeTitle, t.seo.homeDesc])
 
-  const featured = (retreats.some((r) => r.is_featured) ? retreats.filter((r) => r.is_featured) : retreats).slice(0, 6)
+  const featured = [...retreats]
+    .sort((a, b) => Number(Boolean(b.is_real)) - Number(Boolean(a.is_real)) || Number(b.is_featured) - Number(a.is_featured))
+    .slice(0, 6)
   const countBy = (key, val) => retreats.filter((r) => r[key] === val).length
 
   return (

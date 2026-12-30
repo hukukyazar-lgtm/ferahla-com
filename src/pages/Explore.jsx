@@ -170,7 +170,10 @@ export default function Explore({ retreats, loading, search }) {
   const results = useMemo(() => {
     const list = localizedRetreats.filter((r) => matches(r, filters, query, onlyFavs, favSet, meta.intlLocale))
     const sorters = {
-      recommended: (a, b) => Number(b.is_featured) - Number(a.is_featured) || (b.rating ?? 0) - (a.rating ?? 0),
+      recommended: (a, b) =>
+        Number(Boolean(b.is_real)) - Number(Boolean(a.is_real)) ||
+        Number(b.is_featured) - Number(a.is_featured) ||
+        (b.rating ?? 0) - (a.rating ?? 0),
       'price-asc': (a, b) => a.price_shared - b.price_shared,
       'price-desc': (a, b) => b.price_shared - a.price_shared,
       date: (a, b) => a.start_date.localeCompare(b.start_date),
