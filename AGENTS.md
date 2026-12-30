@@ -6,5 +6,10 @@
   - **Web sitesi:** İlan detayında veya görsel altında temsili görsel olduğu açıkça belirtilmelidir.
 
 ## İletişim ve Gizlilik Kuralları
-- Tüm giden e-postalar yalnızca `E.Asena <e.asena@ferahla.com>` adresinden gönderilir ve listelemenin ücretsiz olduğu belirtilir.
+- Tüm giden e-postalar yalnızca `E.Asena <e.asena@ferahla.com>` adresinden gönderilir, `bcc: ["hukukyazar@gmail.com"]` eklenir ve listelemenin ücretsiz olduğu belirtilir.
 - Kullanıcının kişisel cep telefonu numarası hiçbir mecrada (web, Instagram, e-posta) paylaşılmaz.
+
+## Para Birimi Kuralı (Zorunlu)
+- `retreats` tablosundaki `price_shared` ve `price_single` alanları arayüzde otomatik olarak `₺` (TL) ile gösterilir.
+- **EUR (€), USD ($), GBP (£)** gibi yabancı para birimli ilanlarda `price_shared` ve `price_single` alanları **`0`** bırakılır; gerçek fiyat ve para birimi **`price_note`** alanına açıkça yazılır (ör. `"Kişi başı €650'dan başlayan fiyatlarla"`).
+
