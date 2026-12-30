@@ -1,9 +1,10 @@
 # Ferahla.com Proje Kuralları
 
 ## Görsel ve Video Paylaşım Kuralı (Zorunlu)
-- İster **Instagram'da** ister **web sitesinde (ferahla.com)** yayınlanan tüm içeriklerde, organizatöre/mekâna ait **gerçek fotoğraf veya video** kullanılmıyorsa (ör. yapay zeka ile üretilmiş, stok veya temsili görsel/video kullanılıyorsa), bu görsellerin/videoların **temsili olduğu** açıkça belirtilmelidir.
-  - **Instagram:** Açıklama (caption) metninde ve/veya görsel/video üzerinde `"Görseller temsilidir."` / `"Temsili görsellerle hazırlanmıştır."` ibaresi yer almalıdır.
-  - **Web sitesi:** İlan detayında veya görsel altında temsili görsel olduğu açıkça belirtilmelidir.
+- **Belirli bir mekânı, etkinliği veya 3. kişiye ait bir kampı** tanıtırken organizatöre/mekâna ait gerçek fotoğraf veya video yerine yapay zeka ile üretilmiş ya da stok görsel/video kullanılıyorsa, bunun **temsili olduğu** açıkça belirtilmelidir.
+  - **Instagram:** İlgili mekân/etkinlik paylaşımının açıklamasında ve/veya görsel/video üzerinde `"Görseller temsilidir."` / `"Temsili görsellerle hazırlanmıştır."` ibaresi yer almalıdır.
+  - **Web sitesi:** İlan detayında ve görsel altında temsili görsel olduğu açıkça belirtilmelidir.
+- Marka duyurusu, bilgilendirme veya genel konsept kartları gibi belirli bir mekân/etkinlik iddiası taşımayan tasarımlarda `"temsilidir"` uyarısı eklemek gerekmez.
 
 ## İletişim ve Gizlilik Kuralları
 - Tüm giden e-postalar yalnızca `E.Asena <e.asena@ferahla.com>` adresinden gönderilir, `bcc: ["hukukyazar@gmail.com"]` eklenir ve listelemenin ücretsiz olduğu belirtilir.
