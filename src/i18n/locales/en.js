@@ -233,7 +233,7 @@ export const en = {
       whatsappBtn: 'Ask on WhatsApp',
       whatsappText: (title, dates) => `Hello Ferahla! I would like more information about "${title}" (${dates}).`,
       noChargeNote: 'No payment charged now',
-      freeCancelLink: 'Free cancellation',
+      freeCancelLink: 'Cancellation terms are confirmed by the organiser before booking',
       doneTitle: 'Pre-booking received!',
       doneText: (host) => `${host} will confirm availability within 48 hours. Payment terms and details will be emailed to you.`,
       doneHostFallback: 'The host',

@@ -233,7 +233,7 @@ export const de = {
       whatsappBtn: 'Per WhatsApp fragen',
       whatsappText: (title, dates) => `Hallo Ferahla! Ich möchte mehr über "${title}" (${dates}) erfahren.`,
       noChargeNote: 'Jetzt keine Zahlung',
-      freeCancelLink: 'Kostenlos stornierbar',
+      freeCancelLink: 'Stornobedingungen werden vor der Buchung vom Veranstalter bestätigt',
       doneTitle: 'Vorreservierung erhalten!',
       doneText: (host) => `${host} bestätigt die Verfügbarkeit innerhalb von 48 Stunden. Zahlungsbedingungen folgen per E-Mail.`,
       doneHostFallback: 'Die Leitung',

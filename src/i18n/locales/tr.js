@@ -233,7 +233,7 @@ export const tr = {
       whatsappBtn: 'WhatsApp’tan Sor',
       whatsappText: (title, dates) => `Merhaba Ferahla! "${title}" (${dates}) hakkında bilgi almak istiyorum.`,
       noChargeNote: 'Şu an ödeme alınmaz',
-      freeCancelLink: 'Ücretsiz iptal',
+      freeCancelLink: 'İptal koşulları rezervasyon öncesi organizatör tarafından teyit edilir',
       doneTitle: 'Ön rezervasyonun alındı!',
       doneText: (host) => `${host} 48 saat içinde yerini onaylayacak. Ödeme koşulları ve detaylar e-postana gönderilecek.`,
       doneHostFallback: 'Eğitmen',

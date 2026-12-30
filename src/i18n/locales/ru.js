@@ -233,7 +233,7 @@ export const ru = {
       whatsappBtn: 'Спросить в WhatsApp',
       whatsappText: (title, dates) => `Здравствуйте, Ferahla! Хочу узнать подробнее о "${title}" (${dates}).`,
       noChargeNote: 'Оплата сейчас не требуется',
-      freeCancelLink: 'Бесплатная отмена',
+      freeCancelLink: 'Условия отмены подтверждаются организатором до бронирования',
       doneTitle: 'Заявка получена!',
       doneText: (host) => `${host} подтвердит наличие мест в течение 48 часов и пришлет детали на почту.`,
       doneHostFallback: 'Организатор',
