@@ -391,6 +391,7 @@ export const ru = {
   reviews: {
     title: 'Отзывы участников',
     verifiedCount: (n) => `проверенных отзывов: ${n}`,
+    googleCount: (n) => `в Google (${n} отзывов)`,
     writeBtn: 'Написать отзыв',
     doneTitle: 'Спасибо, ваш отзыв получен!',
     doneText: 'Он появится после короткой модерации.',

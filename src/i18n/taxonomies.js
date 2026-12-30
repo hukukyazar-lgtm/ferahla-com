@@ -432,6 +432,7 @@ export const AMENITY_LABELS = {
 
 export const COMMON_FIELDS = {
   en: {
+    'Her Seviye': 'All levels',
     'Her Seviye (Başlangıç dostu)': 'All Levels (Beginner-friendly)',
     'Ulaşım ve buluşma noktası detayları onay sonrası paylaşılır.': 'Transport and meeting point details are shared after confirmation.',
     'Ulaşım / uçak bileti': 'Transport / flights',
@@ -439,6 +440,7 @@ export const COMMON_FIELDS = {
     'Seyahat sağlık sigortası': 'Travel health insurance',
   },
   de: {
+    'Her Seviye': 'Alle Levels',
     'Her Seviye (Başlangıç dostu)': 'Alle Levels (Anfängerfreundlich)',
     'Ulaşım ve buluşma noktası detayları onay sonrası paylaşılır.': 'Anreise- und Treffpunktdetails werden nach der Bestätigung mitgeteilt.',
     'Ulaşım / uçak bileti': 'Anreise / Flüge',
@@ -446,6 +448,7 @@ export const COMMON_FIELDS = {
     'Seyahat sağlık sigortası': 'Reisekrankenversicherung',
   },
   ru: {
+    'Her Seviye': 'Все уровни',
     'Her Seviye (Başlangıç dostu)': 'Все уровни (подходит новичкам)',
     'Ulaşım ve buluşma noktası detayları onay sonrası paylaşılır.': 'Детали трансфера и места встречи направляются после подтверждения.',
     'Ulaşım / uçak bileti': 'Транспорт / авиабилеты',

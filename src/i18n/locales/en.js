@@ -391,6 +391,7 @@ export const en = {
   reviews: {
     title: 'Participant reviews',
     verifiedCount: (n) => `${n} verified reviews`,
+    googleCount: (n) => `on Google (${n} reviews)`,
     writeBtn: 'Write a Review',
     doneTitle: 'Thank you — your review was received!',
     doneText: 'It will appear on this page after a brief moderation check.',

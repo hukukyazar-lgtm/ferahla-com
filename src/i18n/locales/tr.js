@@ -391,6 +391,7 @@ export const tr = {
   reviews: {
     title: 'Katılımcı yorumları',
     verifiedCount: (n) => `${n} doğrulanmış yorum`,
+    googleCount: (n) => `Google'da (${n} değerlendirme)`,
     writeBtn: 'Yorum Yaz',
     doneTitle: 'Teşekkürler, yorumun bize ulaştı!',
     doneText: 'Kısa bir incelemenin ardından sayfada yayınlanacak.',

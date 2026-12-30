@@ -391,6 +391,7 @@ export const de = {
   reviews: {
     title: 'Erfahrungsberichte',
     verifiedCount: (n) => `${n} geprüfte Bewertungen`,
+    googleCount: (n) => `auf Google (${n} Bewertungen)`,
     writeBtn: 'Bewertung schreiben',
     doneTitle: 'Vielen Dank – deine Bewertung ist eingegangen!',
     doneText: 'Nach einer kurzen Prüfung erscheint sie auf dieser Seite.',

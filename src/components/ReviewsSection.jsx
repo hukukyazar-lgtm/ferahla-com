@@ -46,7 +46,11 @@ export default function ReviewsSection({ retreat, reviews, source }) {
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
             <Star className="size-4 fill-accent text-accent" aria-hidden="true" />
             <span className="font-semibold text-ink">{avg || '4.9'}</span>
-            <span>· {t.reviews.verifiedCount(reviews.length)}</span>
+            {reviews.length === 0 && (retreat.review_count || retreat.reviewCount) > 0 ? (
+              <span>{t.reviews.googleCount(retreat.review_count || retreat.reviewCount)}</span>
+            ) : (
+              <span>· {t.reviews.verifiedCount(reviews.length)}</span>
+            )}
           </p>
         </div>
         <button
