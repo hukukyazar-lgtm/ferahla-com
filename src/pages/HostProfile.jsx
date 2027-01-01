@@ -7,8 +7,8 @@ import { buildHostJsonLd, setPageSeo } from '../lib/seo'
 import { useI18n } from '../i18n/i18nContextObj'
 
 export default function HostProfile({ slug, retreats, loading }) {
-  const { t } = useI18n()
-  const hostRetreats = retreats.filter((r) => r.host?.slug === slug)
+  const { lang, t, tRetreat } = useI18n()
+  const hostRetreats = retreats.filter((r) => r.host?.slug === slug).map(tRetreat)
   const host = hostRetreats[0]?.host || null
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function HostProfile({ slug, retreats, loading }) {
               {host.city}
             </p>
           )}
-          {host.bio && <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted" lang="tr">{host.bio}</p>}
+          {host.bio && <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted" lang={host.hasTranslation ? lang : 'tr'}>{host.bio}</p>}
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {host.specialties?.length > 0 && (
@@ -76,7 +76,7 @@ export default function HostProfile({ slug, retreats, loading }) {
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink">
                   <Sparkles className="size-3.5 text-accent" aria-hidden="true" /> {t.hostProfile.specialties}
                 </p>
-                <div className="mt-2 flex flex-wrap gap-1.5" lang="tr">
+                <div className="mt-2 flex flex-wrap gap-1.5" lang={host.hasTranslation ? lang : 'tr'}>
                   {host.specialties.map((s) => (
                     <span key={s} className="chip border-brand/20 bg-brand-soft text-brand">{s}</span>
                   ))}
@@ -88,7 +88,7 @@ export default function HostProfile({ slug, retreats, loading }) {
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink">
                   <Award className="size-3.5 text-brand" aria-hidden="true" /> {t.hostProfile.certifications}
                 </p>
-                <ul className="mt-2 space-y-1 text-xs text-muted" lang="tr">
+                <ul className="mt-2 space-y-1 text-xs text-muted" lang={host.hasTranslation ? lang : 'tr'}>
                   {host.certifications.map((c) => <li key={c}>• {c}</li>)}
                 </ul>
               </div>

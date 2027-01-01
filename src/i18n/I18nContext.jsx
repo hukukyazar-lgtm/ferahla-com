@@ -66,7 +66,16 @@ export function I18nProvider({ lang = 'tr', setLang, children }) {
             ? {
                 ...r.host,
                 title: hostTrn.title || r.host.title,
+                city: hostTrn.city || r.host.city,
                 bio: hostTrn.bio || r.host.bio,
+                specialties:
+                  Array.isArray(hostTrn.specialties) && hostTrn.specialties.length > 0
+                    ? hostTrn.specialties
+                    : r.host.specialties,
+                certifications:
+                  Array.isArray(hostTrn.certifications) && hostTrn.certifications.length > 0
+                    ? hostTrn.certifications
+                    : r.host.certifications,
                 hasTranslation: Boolean(hostTrn.bio || hostTrn.title),
               }
             : r.host,
